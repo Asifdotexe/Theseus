@@ -19,3 +19,5 @@
 {"snapshot_date":"2026-08","commit_hash":"f275fa282e76c5e5456912268f2c367a7f4f4797","composition":{"2026":17460,"2025":32500}}
 {"snapshot_date":"2026-09","commit_hash":"525d3b35312636cf8c001ecb3df2be0324a48b43","composition":{"2026":60991,"2025":32495}}
 {"snapshot_date":"2026-10","commit_hash":"318b7e6ac4e726e88a4ad326214866a93c373b1b","composition":{"2026":67422,"2025":32495}}
+{"snapshot_date":"2026-11","commit_hash":"b3b8f8301ce4e7031c189d95ec774c104c95791b","composition":{"2025":3466,"2026":110022}}
+{"snapshot_date":"2026-12","commit_hash":"73c7bd6fae369805f1298a1c590d9ce16a330850","composition":{"2026":110278,"2025":3466}}
