@@ -2155,3 +2155,145 @@ svg#main-chart rect[tabindex="0"]:focus {
         justify-content: space-between;
     }
 }
+
+
+/* ==========================================================================
+   Phase 4: Temporal HUD, Core Sample, Commit Strip & Declared Dependencies
+   ========================================================================== */
+
+.temporal-hud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 0.75rem 1.25rem;
+    margin-bottom: 1rem;
+}
+
+.hud-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.hud-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--frost);
+}
+
+.hud-val {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--ice);
+}
+
+.hud-bulk-flag {
+    margin-left: auto;
+    font-size: 0.7rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: var(--radius-full);
+    background: oklch(72% 0.16 65 / 0.16);
+    color: var(--ember);
+    border: 1px solid oklch(72% 0.16 65 / 0.4);
+}
+
+.chart-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.core-sample-pill {
+    background: oklch(68% 0.14 195 / 0.15);
+    border: 1px solid var(--seafoam);
+    color: var(--seafoam);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 0.25rem 0.7rem;
+    border-radius: var(--radius-full);
+    cursor: pointer;
+}
+
+.activity-strip-wrap {
+    margin-top: 0.5rem;
+    border-top: 1px solid var(--border);
+    padding-top: 0.5rem;
+}
+
+.activity-strip-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.68rem;
+    color: var(--frost);
+    padding: 0 0.5rem 0.25rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.activity-strip-svg {
+    width: 100%;
+    height: 110px;
+    display: block;
+}
+
+.dep-ai-summary {
+    font-size: 0.78rem;
+    color: var(--mist);
+    margin-bottom: 1rem;
+    padding: 0.6rem 0.9rem;
+    background: oklch(100% 0 0 / 0.03);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+}
+
+.dep-group {
+    margin-bottom: 1rem;
+}
+
+.dep-eco-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--seafoam);
+    margin-bottom: 0.45rem;
+}
+
+.dep-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.dep-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.74rem;
+    text-decoration: none;
+    color: var(--ice);
+    background: oklch(100% 0 0 / 0.04);
+    border: 1px solid var(--border);
+}
+
+.dep-pill:hover {
+    border-color: var(--seafoam);
+}
+
+.dep-pill span {
+    color: var(--frost);
+    font-size: 0.68rem;
+}
+
+.dep-pill.dev {
+    border-style: dashed;
+    color: var(--mist);
+}

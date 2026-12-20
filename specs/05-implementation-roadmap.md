@@ -22,12 +22,12 @@
 - [x] Build `#methodology` view: H1–H6 Diverging Scorecard with expandable method drawers, definitions table, and Zenodo/HF links.
 
 ## Phase 4: Per-Repo Observatory Upgrade (`Asifdotexe/Theseus`)
-- [ ] Replace rainbow modulo palette in `public/chart.js` with the Geological Aging Ramp.
-- [ ] Implement synchronized Temporal HUD in `public/ui.js` so scrubbing updates all repo metrics to the hovered month.
-- [ ] Add Core Sample year-layer isolation interaction on The Living Strata chart.
-- [ ] Add synchronized Commit & Automation Strip (`commits_in_month`, `ai_commits`, `bot_commits`, `unique_authors_in_month`, `is_bulk_event_suspected`).
-- [ ] Upgrade Relic Chamber cards (using `fossils[]` metadata + GitHub line links) and Declared Dependencies panel.
-- [ ] Remove legacy "Request a repository" form and bloated SEO FAQ accordion from the main reading flow.
+- [x] Replace rainbow modulo palette in `public/chart.js` with the Geological Aging Ramp.
+- [x] Implement synchronized Temporal HUD in `public/ui.js` so scrubbing updates all repo metrics to the hovered month.
+- [x] Add Core Sample year-layer isolation interaction on The Living Strata chart.
+- [x] Add synchronized Commit & Automation Strip (`commits_in_month`, `ai_commits`, `bot_commits`, `unique_authors_in_month`, `is_bulk_event_suspected`).
+- [x] Upgrade Relic Chamber cards (using `fossils[]` metadata + GitHub line links) and Declared Dependencies panel.
+- [x] Remove legacy "Request a repository" form and bloated SEO FAQ accordion from the main reading flow.
 
 ## Phase 5: Verification & Launch
 - [ ] Test responsive layouts (desktop, tablet, mobile) and `prefers-reduced-motion`.
