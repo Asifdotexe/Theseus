@@ -16,12 +16,14 @@ import { renderMethodology } from "./methodology.js";
 import {
   attachLegendHandlers,
   hideError,
+  renderDependencies,
   renderFossils,
   renderLegend,
   showError,
   showLoading,
   TooltipManager,
   updateInsights,
+  updateTemporalHud,
 } from "./ui.js";
 
 class TheseusObservatory {
@@ -55,6 +57,9 @@ class TheseusObservatory {
 
     // Per-repo elements
     this.canvas = document.getElementById("main-chart");
+    this.activityCanvas = document.getElementById("activity-strip");
+    this.coreSamplePill = document.getElementById("core-sample-pill");
+    this.coreSampleYear = document.getElementById("core-sample-year");
     this.tooltipEl = document.getElementById("tooltip");
     this.legend = document.getElementById("chart-legend");
     this.repoSelector = document.getElementById("repo-selector");
@@ -76,22 +81,40 @@ class TheseusObservatory {
     this.abortController = null;
     this.resizeTimer = null;
 
+    this.scrubRaf = null;
+    this.pendingScrubIdx = null;
     this.tooltipManager = new TooltipManager(this.tooltipEl, this.canvas);
     this.chartRenderer = new ChartRenderer(this.canvas, {
+      activityCanvas: this.activityCanvas,
       margin: { top: 10, right: 20, bottom: 50, left: 60 },
-      onHover: (point, x, y) => {
-        this.tooltipManager.show(
-          point,
-          x,
-          y,
-          this.years,
-          [],
-          this.chartRenderer.margin
-        );
+      onHover: (point, x, y, idx) => {
+        this.tooltipManager.show(point, x, y, this.years);
+        if (idx != null) {
+          this.pendingScrubIdx = idx;
+          if (!this.scrubRaf) {
+            this.scrubRaf = requestAnimationFrame(() => {
+              this.scrubRaf = null;
+              if (this.pendingScrubIdx != null) {
+                updateTemporalHud(this.points, this.years, this.pendingScrubIdx);
+              }
+            });
+          }
+        }
       },
       onLeave: () => {
         this.tooltipManager.hide();
+        this.pendingScrubIdx = null;
+        if (this.points.length) updateTemporalHud(this.points, this.years, null);
       },
+      onIsolateChange: (year) => {
+        if (!this.coreSamplePill) return;
+        this.coreSamplePill.classList.toggle("hidden", !year);
+        if (this.coreSampleYear && year) this.coreSampleYear.textContent = year;
+      },
+    });
+
+    this.coreSamplePill?.addEventListener("click", () => {
+      this.chartRenderer.setIsolatedYear(null);
     });
 
     this.init();
@@ -275,7 +298,8 @@ class TheseusObservatory {
       this.updateActiveBtn(slug);
       this.renderChart();
       updateInsights(this.points, this.years);
-      renderFossils(this.fossils, data.repo_id);
+      renderFossils(this.fossils, data.repo_id, data.fossilsList);
+      renderDependencies(data.top_dependencies, data.ai_summary);
     } catch (err) {
       if (err.name === "AbortError") return;
       console.error(err);

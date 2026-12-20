@@ -160,15 +160,55 @@ try {
     assert.equal(isOpen, true, `Expected H${i} drawer to open`);
   }
 
-  // 4. Cmd/Ctrl+K jump -> #repo/0xAX__linux-insides
+  // 4. Cmd/Ctrl+K jump -> #repo/0xAX__linux-insides + Phase 4 invariants & edge cases
   await page.keyboard.press("Control+k");
   await page.waitForSelector("#repo-jump-modal:not(.hidden)");
   await page.fill("#cmdk-input", "0xAX/linux-insides");
   await page.waitForSelector("#cmdk-results .cmdk-item");
   await page.keyboard.press("Enter");
   await page.waitForSelector("#screen-repo:not(.hidden)");
-  await page.waitForSelector("#main-chart path");
+  await page.waitForSelector("#main-chart path.layer");
+  await page.waitForSelector("#activity-strip rect.act-bar");
   await assertCleanSvgGeometry(page, "repo:0xAX__linux-insides");
+
+  // Exercise scrubber across #main-chart and check <16ms Temporal HUD update
+  const box = await page.locator("#main-chart").boundingBox();
+  await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.5);
+  await page.waitForTimeout(50);
+  const hudDateMid = await page.locator("#hud-date").textContent();
+  const scrubMs = await page.evaluate(() => window.__repoScrubLastMs ?? 0);
+  console.log(`Scrubber mid-point date=${hudDateMid}, HUD update=${scrubMs} ms`);
+  assert.ok(scrubMs < 16, `Expected scrubber HUD update <16 ms, got ${scrubMs} ms`);
+
+  // Exercise Core Sample layer isolation
+  await page.locator("#main-chart path.layer").first().click({ force: true });
+  await page.waitForSelector("#core-sample-pill:not(.hidden)");
+  await page.click("#core-sample-pill");
+  await page.waitForSelector("#core-sample-pill", { state: "hidden" });
+
+  // Exercise Chrono / Identity / Log toggles
+  await page.click(`#viz-mode-toggle button[data-mode="identity"]`);
+  await page.waitForSelector("#main-chart path.layer");
+  await assertCleanSvgGeometry(page, "repo:identity");
+  await page.click(`#scale-toggle button[data-scale="log"]`);
+  await page.waitForSelector("#main-chart path.layer");
+  await assertCleanSvgGeometry(page, "repo:log");
+  await page.click(`#viz-mode-toggle button[data-mode="chronological"]`);
+  await page.click(`#scale-toggle button[data-scale="linear"]`);
+
+  // Stratified edge-case repos: 337-month, 1-snapshot, 0-fossil, 0-dep
+  const edgeCases = [
+    ["max-timeline", "openssl__openssl"],
+    ["1-snapshot", "666ghj__BettaFish"],
+    ["0-fossil", "apache__opendal"],
+    ["0-dep", "3b1b__videos"],
+  ];
+  for (const [label, slug] of edgeCases) {
+    await page.goto(`${BASE_URL}/#repo/${slug}`, { waitUntil: "networkidle" });
+    await page.waitForSelector("#main-chart path.layer");
+    await assertCleanSvgGeometry(page, `repo:${label}:${slug}`);
+    console.log(`Verified edge-case repo [${label}]: ${slug}`);
+  }
 
   assert.equal(consoleErrors.length, 0, `Console errors: ${consoleErrors.join(" | ")}`);
   assert.equal(pageErrors.length, 0, `Page errors: ${pageErrors.join(" | ")}`);

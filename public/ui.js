@@ -1,103 +1,136 @@
 /**
- * ui.js - Metrics calculations, tooltips, keyboard shortcuts, fossil cards,
- * repository request form, and legend interaction for Ship of Theseus.
+ * ui.js - Temporal HUD, metrics calculations, tooltips, Relic Chamber,
+ * Declared Dependencies, and legend interaction.
  */
 
+import { geologicalColor } from "./chart.js";
+
 /**
- * Calculate and render summary metrics into the DOM.
+ * Pure calculation of per-snapshot metrics for the Temporal HUD & insight cards.
  *
  * @param {Array<object>} points
  * @param {Array<string>} years
+ * @param {number} [index] - Defaults to latest snapshot (HEAD)
+ * @returns {object|null}
  */
-export function updateInsights(points, years) {
-  if (!points || points.length === 0) return;
-  const last = points[points.length - 1];
+export function computeSnapshotMetrics(points, years, index = null) {
+  if (!points || points.length === 0) return null;
+  const idx =
+    index == null ? points.length - 1 : Math.max(0, Math.min(points.length - 1, index));
+  const snap = points[idx];
+  const birthYear = years[0] || "--";
 
-  // 1. Birth Year (Genesis)
-  const birthYear = years[0];
-  const birthYearEl = document.getElementById("birth-year");
-  if (birthYearEl) birthYearEl.textContent = birthYear || "----";
-
-  // 2. Oldest Surviving Year
   let oldestSurviving = "--";
   for (const year of years) {
-    if (last[year] > 0) {
+    if ((snap[year] || 0) > 0) {
       oldestSurviving = year;
       break;
     }
   }
-  const oldestLineEl = document.getElementById("oldest-line");
-  if (oldestLineEl) oldestLineEl.textContent = oldestSurviving;
 
-  // 3. Percent Replaced (Foundation percent remaining)
-  const foundationLines = last[birthYear] || 0;
-  const totalLines = last.total || 0;
-  const percentReplacedEl = document.getElementById("percent-replaced");
-  if (percentReplacedEl) {
-    if (birthYear && totalLines > 0) {
-      const foundationPercent = (foundationLines / totalLines) * 100;
-      percentReplacedEl.textContent = `${foundationPercent.toFixed(1)}%`;
-    } else if (totalLines > 0) {
-      percentReplacedEl.textContent = "0.0%";
-    } else {
-      percentReplacedEl.textContent = "--";
-    }
-  }
+  const totalLines = snap.total || 0;
+  const foundationLines = birthYear !== "--" ? snap[birthYear] || 0 : 0;
+  const foundationPct = totalLines > 0 ? (foundationLines / totalLines) * 100 : 0;
 
-  // 4. Mean Code Age (Weighted average)
-  const lastDate = new Date(last.date);
-  const currentYear = lastDate.getFullYear();
-  const meanCodeAgeEl = document.getElementById("mean-code-age");
-  if (meanCodeAgeEl) {
+  const snapDate = new Date(snap.date);
+  const currentYear = snapDate.getFullYear();
+
+  let meanAge = snap.mean_age_years;
+  if (meanAge == null || Number.isNaN(meanAge)) {
     if (totalLines > 0) {
       let totalAge = 0;
-      years.forEach((y) => {
-        const lines = last[y] || 0;
-        const age = currentYear - parseInt(y, 10);
+      for (const y of years) {
+        const lines = snap[y] || 0;
+        const age = Math.max(0, currentYear - parseInt(y, 10));
         totalAge += lines * age;
-      });
-      const meanAge = totalAge / totalLines;
-      meanCodeAgeEl.textContent = `${meanAge.toFixed(1)} yrs`;
+      }
+      meanAge = totalAge / totalLines;
     } else {
-      meanCodeAgeEl.textContent = "0.0 yrs";
+      meanAge = 0;
     }
   }
 
-  // 5. Peak Preservation (Largest legacy year)
   let peakYear = "--";
   let peakVal = 0;
-  years.forEach((y) => {
+  for (const y of years) {
     if (parseInt(y, 10) < currentYear) {
-      const val = last[y] || 0;
+      const val = snap[y] || 0;
       if (val > peakVal) {
         peakVal = val;
         peakYear = y;
       }
     }
-  });
-  const peakYearEl = document.getElementById("peak-year");
-  if (peakYearEl) peakYearEl.textContent = peakYear;
+  }
 
-  // 6. Greatest Transformation (Largest single drop in origin)
   let maxDrop = 0;
   let dropDate = "--";
-  if (birthYear && points.length > 1) {
+  if (birthYear !== "--" && points.length > 1) {
     for (let i = 1; i < points.length; i++) {
-      const prev = points[i - 1][birthYear] || 0;
-      const curr = points[i][birthYear] || 0;
-      const drop = prev - curr;
+      const drop = (points[i - 1][birthYear] || 0) - (points[i][birthYear] || 0);
       if (drop > maxDrop) {
         maxDrop = drop;
-        const d = new Date(points[i].date);
-        dropDate = d.toLocaleDateString("en-US", {
+        dropDate = new Date(points[i].date).toLocaleDateString("en-US", {
           month: "short",
           year: "numeric",
         });
       }
     }
   }
-  const transformationDateEl = document.getElementById("transformation-date");
-  if (transformationDateEl) transformationDateEl.textContent = dropDate;
+
+  return {
+    index: idx,
+    snapshotDate: snap.snapshot_date || snapDate.toISOString().slice(0, 7),
+    birthYear,
+    oldestSurviving,
+    foundationPct,
+    meanAge,
+    totalLines,
+    peakYear,
+    dropDate,
+    commitsInMonth: snap.commits_in_month ?? 0,
+    aiCommits: snap.ai_commits ?? 0,
+    botCommits: snap.bot_commits ?? 0,
+    uniqueAuthors: snap.unique_authors_in_month ?? 0,
+    isBulk: Boolean(snap.is_bulk_event_suspected),
+  };
+}
+
+/**
+ * Update both the Temporal HUD strip and the insight cards for a given snapshot index.
+ */
+export function updateTemporalHud(points, years, index = null) {
+  const t0 = performance.now();
+  const m = computeSnapshotMetrics(points, years, index);
+  if (!m) return;
+
+  const setText = (id, text) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  };
+
+  setText("hud-date", m.snapshotDate);
+  setText("hud-foundation", `${m.foundationPct.toFixed(1)}%`);
+  setText("hud-age", `${m.meanAge.toFixed(1)} yrs`);
+  setText("hud-lines", m.totalLines.toLocaleString());
+  setText("hud-commits", m.commitsInMonth.toLocaleString());
+  setText("hud-authors", m.uniqueAuthors.toLocaleString());
+  setText("hud-automation", `${m.aiCommits} AI · ${m.botCommits} Bot`);
+
+  const bulkEl = document.getElementById("hud-bulk-flag");
+  if (bulkEl) bulkEl.classList.toggle("hidden", !m.isBulk);
+
+  setText("birth-year", m.birthYear);
+  setText("oldest-line", m.oldestSurviving);
+  setText("percent-replaced", `${m.foundationPct.toFixed(1)}%`);
+  setText("mean-code-age", `${m.meanAge.toFixed(1)} yrs`);
+  setText("peak-year", m.peakYear);
+  setText("transformation-date", m.dropDate);
+
+  window.__repoScrubLastMs = Math.round((performance.now() - t0) * 100) / 100;
+}
+
+export function updateInsights(points, years) {
+  updateTemporalHud(points, years, null);
 }
 
 /**
@@ -109,100 +142,54 @@ export class TooltipManager {
     this.canvas = canvasEl;
   }
 
-  show(point, x, y, years, milestones = [], margin = { left: 60, top: 10 }) {
+  show(point, x, y, years) {
     if (!this.tooltip || !point) return;
     this.tooltip.classList.remove("hidden");
     this.tooltip.setAttribute("role", "tooltip");
 
     const dateStr =
-      point.date instanceof Date
-        ? point.date.toISOString().split("T")[0]
-        : point.date;
+      point.snapshot_date ||
+      (point.date instanceof Date ? point.date.toISOString().slice(0, 7) : String(point.date));
 
     const foundationYear = years[0];
     const foundationVal = point[foundationYear] || 0;
-
-    const existingYears = Object.keys(point)
-      .filter((k) => k !== "date" && k !== "total" && point[k] > 0)
-      .sort();
-    const oldestSurvivingYear = existingYears[0];
-    const oldestSurvivingVal = point[oldestSurvivingYear] || 0;
-
-    const isFoundationAlive = foundationVal > 0;
-    const refactoredVal = point.total - foundationVal;
-
-    // Milestone check (within 3 months)
-    let milestoneHTML = "";
-    if (milestones && milestones.length > 0) {
-      const pointDate = new Date(point.date);
-      for (const m of milestones) {
-        const milestoneDate = new Date(m.date + "-01");
-        const monthsDiff = Math.abs(
-          (pointDate - milestoneDate) / (1000 * 60 * 60 * 24 * 30)
-        );
-        if (monthsDiff <= 3) {
-          milestoneHTML = `
-            <div class="milestone-banner">
-              <div class="milestone-title">${m.title}</div>
-              <div class="milestone-desc">${m.description}</div>
-            </div>
-          `;
-          break;
-        }
-      }
-    }
+    const refactoredVal = Math.max(0, point.total - foundationVal);
 
     const pct = (val) =>
       point.total > 0 ? ((val / point.total) * 100).toFixed(1) + "%" : "0.0%";
 
     this.tooltip.innerHTML = `
-      ${milestoneHTML}
-      <div class="tooltip-header">${dateStr}</div>
+      <div class="tooltip-header">${dateStr}${point.is_bulk_event_suspected ? ' <span style="color:var(--ember)">[Bulk]</span>' : ""}</div>
       <div class="tooltip-total">${point.total.toLocaleString()} lines</div>
       <div class="tooltip-breakdown">
         <div class="tooltip-row">
-          <span class="color-dot" style="background:oklch(68% 0.14 195)"></span>
+          <span class="color-dot" style="background:${geologicalColor(foundationYear, years)}"></span>
           <span class="tooltip-row-label">Foundation (${foundationYear})</span>
           <span class="tooltip-row-value">${foundationVal.toLocaleString()}</span>
           <span class="tooltip-row-pct">${pct(foundationVal)}</span>
         </div>
         <div class="tooltip-row">
-          <span class="color-dot" style="background:oklch(72% 0.16 65)"></span>
-          <span class="tooltip-row-label">Refactored</span>
+          <span class="color-dot" style="background:oklch(76% 0.12 195)"></span>
+          <span class="tooltip-row-label">Later Strata</span>
           <span class="tooltip-row-value">${refactoredVal.toLocaleString()}</span>
           <span class="tooltip-row-pct">${pct(refactoredVal)}</span>
         </div>
-        ${
-          !isFoundationAlive &&
-          oldestSurvivingYear &&
-          oldestSurvivingYear !== foundationYear
-            ? `
-        <div class="tooltip-row">
-          <span class="color-dot" style="background:oklch(52% 0.22 285)"></span>
-          <span class="tooltip-row-label">Oldest (${oldestSurvivingYear})</span>
-          <span class="tooltip-row-value">${oldestSurvivingVal.toLocaleString()}</span>
-          <span class="tooltip-row-pct">${pct(oldestSurvivingVal)}</span>
-        </div>
-        `
-            : ""
-        }
       </div>
     `;
 
-    // Viewport edge flipping
-    const tooltipWidth = this.tooltip.offsetWidth || 340;
-    const tooltipHeight = this.tooltip.offsetHeight || 220;
+    const tooltipWidth = this.tooltip.offsetWidth || 280;
+    const tooltipHeight = this.tooltip.offsetHeight || 160;
     const svgRect = this.canvas.getBoundingClientRect();
 
-    const targetY = y !== null ? y : this.tooltip.offsetHeight + 20;
+    const targetY = y !== null ? y : 60;
     let left = x + 15;
     let top = targetY + 15;
 
     if (svgRect.left + left + tooltipWidth > window.innerWidth - 20) {
-      left = x - tooltipWidth - 15;
+      left = Math.max(8, x - tooltipWidth - 15);
     }
     if (svgRect.top + top + tooltipHeight > window.innerHeight - 20) {
-      top = targetY - tooltipHeight - 15;
+      top = Math.max(8, targetY - tooltipHeight - 15);
     }
 
     this.tooltip.style.left = `${left}px`;
@@ -210,92 +197,35 @@ export class TooltipManager {
   }
 
   hide() {
-    if (this.tooltip) {
-      this.tooltip.classList.add("hidden");
-    }
+    if (this.tooltip) this.tooltip.classList.add("hidden");
   }
 }
 
 /**
- * Configure global keyboard navigation shortcuts.
- *
- * @param {object} handlers
- * @param {Function} [handlers.onSelectRepoIndex]
- * @param {Function} [handlers.onToggleMode]
- * @param {Function} [handlers.onToggleScale]
+ * Render Relic Chamber cards using fossils[] metadata + GitHub line links.
  */
-export function setupKeyboardShortcuts({ onSelectRepoIndex, onToggleMode, onToggleScale }) {
-  document.addEventListener("keydown", (e) => {
-    if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-
-    const key = e.key;
-
-    if (key >= "1" && key <= "9") {
-      const idx = parseInt(key, 10) - 1;
-      if (onSelectRepoIndex) {
-        onSelectRepoIndex(idx);
-      } else {
-        const btns = document.querySelectorAll(".repo-btn");
-        if (idx < btns.length) btns[idx].click();
-      }
-      return;
-    }
-
-    if (key === "m" || key === "M") {
-      if (onToggleMode) {
-        onToggleMode();
-      } else {
-        const active = document.querySelector(".mode-btn.active");
-        if (active) {
-          const next =
-            active.nextElementSibling || active.previousElementSibling;
-          if (next) next.click();
-        }
-      }
-      return;
-    }
-
-    if (key === "s" || key === "S") {
-      if (onToggleScale) {
-        onToggleScale();
-      } else {
-        const active = document.querySelector(".scale-btn.active");
-        if (active) {
-          const next =
-            active.nextElementSibling || active.previousElementSibling;
-          if (next) next.click();
-        }
-      }
-    }
-  });
-}
-
-/**
- * Render Genesis and Survivor fossil cards with clickable GitHub links.
- *
- * @param {object} fossils
- * @param {string|null} repoPath
- */
-export function renderFossils(fossils = {}, repoPath = null) {
+export function renderFossils(fossils = {}, repoPath = null, fossilsList = []) {
   const genesis = fossils.genesis || {};
   const survivor = fossils.survivor || {};
+  const emptyBanner = document.getElementById("fossils-empty");
+  const grid = document.getElementById("fossil-grid");
+
+  const hasAny = Boolean(genesis.file || survivor.file || (fossilsList && fossilsList.length));
+  if (emptyBanner) emptyBanner.classList.toggle("hidden", hasAny);
+  if (grid) grid.classList.toggle("hidden", !hasAny);
+  if (!hasAny) return;
 
   const buildLink = (fossil) => {
-    const display = fossil.file ? `${fossil.file}:${fossil.line}` : "--";
-
+    const display = fossil.file ? `${fossil.file}:${fossil.line ?? 1}` : "--";
     if (!fossil.file || !repoPath) return document.createTextNode(display);
-
     const linkCommit = fossil.view_commit || fossil.commit;
     if (!linkCommit) return document.createTextNode(display);
 
     const safeFile = fossil.file.split("/").map(encodeURIComponent).join("/");
     const safeCommit = encodeURIComponent(linkCommit);
-    const safeLine = parseInt(fossil.line, 10) || 0;
-    const url = `https://github.com/${repoPath}/blob/${safeCommit}/${safeFile}#L${safeLine}`;
-
+    const safeLine = parseInt(fossil.line, 10) || 1;
     const a = document.createElement("a");
-    a.href = url;
+    a.href = `https://github.com/${repoPath}/blob/${safeCommit}/${safeFile}#L${safeLine}`;
     a.target = "_blank";
     a.rel = "noopener noreferrer";
     a.textContent = display;
@@ -303,188 +233,98 @@ export function renderFossils(fossils = {}, repoPath = null) {
     return a;
   };
 
-  // Genesis (Historical Fossil)
-  const genesisYear = document.getElementById("genesis-year");
-  if (genesisYear) genesisYear.textContent = genesis.year || "----";
-  const genesisFile = document.getElementById("genesis-file");
-  if (genesisFile) genesisFile.replaceChildren(buildLink(genesis));
-  const genesisContent = document.getElementById("genesis-content");
-  if (genesisContent) {
-    genesisContent.textContent = genesis.content
-      ? genesis.content.trim()
-      : "No fossil data";
-  }
-  const genesisCommit = document.getElementById("genesis-commit");
-  if (genesisCommit) genesisCommit.textContent = genesis.commit || "";
+  const fillCard = (prefix, fossil) => {
+    const yearEl = document.getElementById(`${prefix}-year`);
+    if (yearEl) yearEl.textContent = fossil.year || "----";
+    const fileEl = document.getElementById(`${prefix}-file`);
+    if (fileEl) fileEl.replaceChildren(buildLink(fossil));
+    const commitEl = document.getElementById(`${prefix}-commit`);
+    if (commitEl) commitEl.textContent = fossil.commit ? `commit ${fossil.commit}` : "";
+    const catEl = document.getElementById(`${prefix}-category`);
+    if (catEl) catEl.textContent = fossil.category || fossil.file_category || "--";
+    const contentEl = document.getElementById(`${prefix}-content`);
+    if (contentEl) {
+      contentEl.textContent = fossil.content
+        ? fossil.content.trim()
+        : fossil.file
+          ? `${fossil.file} · line ${fossil.line ?? 1}`
+          : "No fossil recorded";
+    }
+  };
 
-  // Survivor (Living Fossil)
-  const survivorYear = document.getElementById("survivor-year");
-  if (survivorYear) survivorYear.textContent = survivor.year || "----";
-  const survivorFile = document.getElementById("survivor-file");
-  if (survivorFile) survivorFile.replaceChildren(buildLink(survivor));
-  const survivorContent = document.getElementById("survivor-content");
-  if (survivorContent) {
-    survivorContent.textContent = survivor.content
-      ? survivor.content.trim()
-      : "No fossil data";
-  }
-  const survivorCommit = document.getElementById("survivor-commit");
-  if (survivorCommit) {
-    survivorCommit.textContent = survivor.view_commit || survivor.commit || "";
-  }
-
-  // Keyboard and click interaction for fossil card containers
-  ["fossil-genesis", "fossil-survivor"].forEach((id) => {
-    const card = document.getElementById(id);
-    if (!card || card.dataset.fossilInited) return;
-    card.dataset.fossilInited = "true";
-    card.setAttribute("tabindex", "0");
-    card.setAttribute("role", "link");
-
-    const openLink = () => {
-      const link = card.querySelector(".fossil-link");
-      if (link && link.href) window.open(link.href, "_blank");
-    };
-
-    card.addEventListener("click", (e) => {
-      if (e.target.closest(".fossil-link")) return;
-      openLink();
-    });
-
-    card.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        openLink();
-      }
-    });
-  });
+  fillCard("genesis", genesis);
+  fillCard("survivor", survivor);
 }
 
 /**
- * Configure repository request form with a zero-cost path that opens a pre-filled GitHub issue.
+ * Render Declared Dependencies panel grouped by ecosystem and dep_kind.
  */
-export function setupRepoRequest() {
-  const form = document.getElementById("repo-request-form");
-  const input = document.getElementById("repo-url");
-  const feedback = document.getElementById("repo-request-feedback");
-  if (!form || !input || !feedback) return;
+export function renderDependencies(deps = [], aiSummary = null) {
+  const container = document.getElementById("repo-deps-body");
+  if (!container) return;
 
-  const section = form.closest(".repo-request");
-  const star = section?.querySelector(".repo-request-icon");
-
-  function setFeedback(html, type) {
-    feedback.innerHTML = html;
-    feedback.className = "repo-request-feedback" + (type ? " " + type : "");
-    feedback.classList.toggle("visible", !!html);
+  if (!deps || deps.length === 0) {
+    container.innerHTML = `<p class="obs-card-sub">No declared manifest dependencies captured for this repository.</p>`;
+    return;
   }
 
-  function validateUrl(raw) {
-    const cleaned = raw
-      .replace(/^https?:\/\//, "")
-      .replace(/^www\./, "")
-      .replace(/\/$/, "")
-      .replace(/^github\.com\//, "");
-    return /^[\w.-]+\/[\w.-]+$/.test(cleaned) ? cleaned : null;
+  const byEco = new Map();
+  for (const d of deps) {
+    const eco = d.ecosystem || "other";
+    if (!byEco.has(eco)) byEco.set(eco, []);
+    byEco.get(eco).push(d);
   }
 
-  if (star) {
-    input.addEventListener("focus", () => star.classList.add("seafoam"));
-    input.addEventListener("blur", () => star.classList.remove("seafoam"));
+  const sections = [];
+  for (const [eco, list] of byEco.entries()) {
+    const pills = list
+      .map(
+        (d) =>
+          `<a href="#global" class="dep-pill ${d.dep_kind === "dev" ? "dev" : "runtime"}" title="${d.dep_kind || "runtime"} · ${d.version_spec || "*"}">${d.package} <span>${d.version_spec || ""}</span></a>`
+      )
+      .join("");
+    sections.push(`
+      <div class="dep-group">
+        <div class="dep-eco-label">${eco} (${list.length})</div>
+        <div class="dep-pills">${pills}</div>
+      </div>
+    `);
   }
 
-  input.addEventListener("input", () => {
-    input.classList.remove("invalid");
-    if (feedback.textContent) setFeedback("", "");
-  });
+  const aiNote = aiSummary
+    ? `<div class="dep-ai-summary">Commits: ${(aiSummary.total_commits || 0).toLocaleString()} · AI: ${aiSummary.ai_share_pct ?? 0}% (${aiSummary.top_agent || "None"}) · Bots: ${aiSummary.bot_share_pct ?? 0}% · Conventional: ${aiSummary.conventional_pct ?? 0}%</div>`
+    : "";
 
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const raw = input.value.trim();
-    if (!raw) {
-      input.classList.add("invalid");
-      setFeedback("Enter a repository URL or owner/repo name.", "error");
-      return;
-    }
-
-    const slug = validateUrl(raw);
-    if (!slug) {
-      input.classList.add("invalid");
-      setFeedback("Enter a valid GitHub URL (e.g. owner/repo)", "error");
-      return;
-    }
-
-    const title = encodeURIComponent(`Repository Request: ${slug}`);
-    const body = encodeURIComponent(
-      `### Repository Request\n\n` +
-      `**Repository:** https://github.com/${slug}\n\n` +
-      `**Why should this repository be added to Ship of Theseus?**\n` +
-      `(Add any context or reasons here)\n\n` +
-      `---\n*Submitted via Ship of Theseus web app*`
-    );
-    const issueUrl = `https://github.com/Asifdotexe/Theseus/issues/new?title=${title}&body=${body}`;
-
-    const newWindow = window.open(issueUrl, "_blank", "noopener,noreferrer");
-    if (!newWindow || newWindow.closed || typeof newWindow.closed === "undefined") {
-      setFeedback(
-        `Popup blocked. <a href="${issueUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--seafoam);text-decoration:underline;">Click here to open the GitHub issue</a>.`,
-        "success"
-      );
-    } else {
-      setFeedback(
-        `Opening GitHub issue template. <a href="${issueUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--seafoam);text-decoration:underline;">Click here if not redirected</a>.`,
-        "success"
-      );
-    }
-
-    input.value = "";
-    if (star) {
-      star.classList.remove("seafoam");
-      star.classList.add("pulse");
-      setTimeout(() => star.classList.remove("pulse"), 800);
-    }
-    if (section) {
-      section.classList.add("glow");
-      setTimeout(() => section.classList.remove("glow"), 2000);
-    }
-  });
+  container.innerHTML = `${aiNote}${sections.join("")}`;
 }
 
 /**
- * Render the interactive collapsible legend for stacked areas.
- *
- * @param {HTMLElement} legendEl
- * @param {Array<string>} years
- * @param {string} vizMode
+ * Render the interactive collapsible legend using the Geological Aging Ramp.
  */
 export function renderLegend(legendEl, years, vizMode) {
   if (!legendEl) return;
   legendEl.innerHTML = "";
 
-  let items;
-  if (vizMode === "identity") {
-    items = [
-      { label: "Original Code", color: "oklch(68% 0.14 195)" },
-      { label: "Refactored", color: "oklch(72% 0.16 65)" },
-    ];
-  } else {
-    items = years.map((y, i) => ({
-      label: y,
-      color: `oklch(70% 0.14 ${(195 + i * 36) % 360})`,
-    }));
-  }
+  const items =
+    vizMode === "identity"
+      ? [
+          { label: "Original Code", color: "oklch(68% 0.14 195)" },
+          { label: "Refactored", color: "oklch(58% 0.12 65)" },
+        ]
+      : years.map((y) => ({
+          label: y,
+          color: geologicalColor(y, years),
+        }));
 
   const triggerText =
     vizMode === "identity"
       ? "Original + Refactored · 2 layers"
-      : `${years[0]}–${years[years.length - 1]} · ${years.length} years`;
+      : `${years[0] || "--"}–${years[years.length - 1] || "--"} · ${years.length} years`;
 
   const trigger = document.createElement("button");
   trigger.className = "legend-trigger";
   trigger.setAttribute("aria-expanded", "false");
-  trigger.setAttribute(
-    "aria-label",
-    `Legend: ${triggerText}. Hover or focus to expand.`
-  );
+  trigger.setAttribute("aria-label", `Legend: ${triggerText}. Hover or focus to expand.`);
   trigger.innerHTML = `${triggerText}<span class="legend-trigger-icon"></span>`;
   legendEl.appendChild(trigger);
 
@@ -494,7 +334,6 @@ export function renderLegend(legendEl, years, vizMode) {
   legendEl.appendChild(panel);
 
   const d3 = window.d3;
-
   items.forEach((item) => {
     const el = document.createElement("div");
     el.className = "legend-item";
@@ -502,17 +341,11 @@ export function renderLegend(legendEl, years, vizMode) {
 
     el.onmouseenter = () => {
       if (!d3) return;
-      const label = item.label;
       const firstYear = years[0];
-
-      d3.selectAll(".chart-area").style("opacity", 0.1);
-
+      d3.selectAll(".chart-area").style("opacity", 0.14);
       if (vizMode === "identity") {
-        if (label === "Original Code") {
-          d3.selectAll(`.chart-area[data-year='${firstYear}']`).style(
-            "opacity",
-            1
-          );
+        if (item.label === "Original Code") {
+          d3.selectAll(`.chart-area[data-year='${firstYear}']`).style("opacity", 1);
         } else {
           d3.selectAll(".chart-area")
             .filter(function () {
@@ -521,36 +354,25 @@ export function renderLegend(legendEl, years, vizMode) {
             .style("opacity", 1);
         }
       } else {
-        d3.selectAll(`.chart-area[data-year='${label}']`).style("opacity", 1);
+        d3.selectAll(`.chart-area[data-year='${item.label}']`).style("opacity", 1);
       }
     };
-
     el.onmouseleave = () => {
-      if (!d3) return;
-      d3.selectAll(".chart-area").style("opacity", 1);
+      if (d3) d3.selectAll(".chart-area").style("opacity", 1);
     };
-
     panel.appendChild(el);
   });
 }
 
-/**
- * Attach expand/collapse listeners to the legend component.
- *
- * @param {HTMLElement} legendEl
- */
 export function attachLegendHandlers(legendEl) {
   if (!legendEl || legendEl.dataset.legendInited) return;
   legendEl.dataset.legendInited = "true";
-
   const toggleExpanded = (expanded) => {
     const trigger = legendEl.querySelector(".legend-trigger");
     if (trigger) trigger.setAttribute("aria-expanded", String(expanded));
   };
-
   legendEl.addEventListener("mouseenter", () => toggleExpanded(true));
   legendEl.addEventListener("mouseleave", () => toggleExpanded(false));
-
   legendEl.addEventListener("focusin", (e) => {
     if (legendEl.contains(e.target)) toggleExpanded(true);
   });
@@ -559,13 +381,6 @@ export function attachLegendHandlers(legendEl) {
   });
 }
 
-/**
- * Toggle the skeleton loading indicator and chart container visibility.
- *
- * @param {HTMLElement} loadingEl
- * @param {HTMLElement} chartContainerEl
- * @param {boolean} show
- */
 export function showLoading(loadingEl, chartContainerEl, show) {
   if (show) {
     if (loadingEl) loadingEl.classList.remove("hidden");
@@ -579,12 +394,6 @@ export function showLoading(loadingEl, chartContainerEl, show) {
   }
 }
 
-/**
- * Display an error message banner.
- *
- * @param {HTMLElement} errorEl
- * @param {string} msg
- */
 export function showError(errorEl, msg) {
   if (errorEl) {
     errorEl.textContent = msg;
@@ -592,13 +401,6 @@ export function showError(errorEl, msg) {
   }
 }
 
-/**
- * Hide the error message banner.
- *
- * @param {HTMLElement} errorEl
- */
 export function hideError(errorEl) {
-  if (errorEl) {
-    errorEl.classList.add("hidden");
-  }
+  if (errorEl) errorEl.classList.add("hidden");
 }

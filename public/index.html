@@ -301,8 +301,24 @@
                     role="alert"
                 ></div>
 
+                <div id="temporal-hud" class="temporal-hud" aria-live="polite">
+                    <div class="hud-cell"><span class="hud-label">Snapshot</span><span class="hud-val" id="hud-date">----</span></div>
+                    <div class="hud-cell"><span class="hud-label">Foundation</span><span class="hud-val" id="hud-foundation">--</span></div>
+                    <div class="hud-cell"><span class="hud-label">Mean Age</span><span class="hud-val" id="hud-age">--</span></div>
+                    <div class="hud-cell"><span class="hud-label">Total Lines</span><span class="hud-val" id="hud-lines">--</span></div>
+                    <div class="hud-cell"><span class="hud-label">Commits</span><span class="hud-val" id="hud-commits">--</span></div>
+                    <div class="hud-cell"><span class="hud-label">Authors</span><span class="hud-val" id="hud-authors">--</span></div>
+                    <div class="hud-cell"><span class="hud-label">Automation</span><span class="hud-val" id="hud-automation">--</span></div>
+                    <span id="hud-bulk-flag" class="hud-bulk-flag hidden">Bulk Event</span>
+                </div>
+
                 <div id="chart-container" class="chart-wrapper">
-                    <div id="chart-legend" class="chart-legend"></div>
+                    <div class="chart-top-bar">
+                        <div id="chart-legend" class="chart-legend"></div>
+                        <button type="button" id="core-sample-pill" class="core-sample-pill hidden" aria-label="Clear isolated year">
+                            Core Sample: <strong id="core-sample-year">----</strong> ×
+                        </button>
+                    </div>
                     <svg
                         id="main-chart"
                         preserveAspectRatio="none"
@@ -310,6 +326,13 @@
                         aria-label="Lines of code over time, stacked area chart showing code composition by year of origin"
                         aria-describedby="tooltip"
                     ></svg>
+                    <div class="activity-strip-wrap">
+                        <div class="activity-strip-head">
+                            <span>Monthly Commits, AI (ember), Bots (nebula) &amp; Authors (seafoam)</span>
+                            <span>● Bulk Event Suspected</span>
+                        </div>
+                        <svg id="activity-strip" class="activity-strip-svg" aria-label="Monthly commit and automation activity"></svg>
+                    </div>
                     <div
                         id="tooltip"
                         class="custom-tooltip hidden"
@@ -417,14 +440,15 @@
             </section>
 
             <section class="fossil-finder surface-panel">
-                <h2 class="section-title">Ancient Code Fragments</h2>
+                <h2 class="section-title">The Relic Chamber</h2>
                 <p class="fossil-hint">
-                    Click the file path below to view on GitHub
+                    Click the file path below to view the exact line on GitHub
                 </p>
-                <div class="fossil-grid">
+                <p id="fossils-empty" class="obs-card-sub hidden">No surviving code fossils recorded for this repository.</p>
+                <div class="fossil-grid" id="fossil-grid">
                     <div class="fossil-card" id="fossil-genesis">
                         <div class="fossil-header">
-                            <span class="fossil-label">Historical Fossil</span>
+                            <span class="fossil-label">Historical Fossil · <span id="genesis-category">--</span></span>
                             <span class="fossil-year" id="genesis-year"
                                 >----</span
                             >
@@ -446,7 +470,7 @@
                     </div>
                     <div class="fossil-card" id="fossil-survivor">
                         <div class="fossil-header">
-                            <span class="fossil-label">Living Fossil</span>
+                            <span class="fossil-label">Living Fossil · <span id="survivor-category">--</span></span>
                             <span class="fossil-year" id="survivor-year"
                                 >----</span
                             >
@@ -467,6 +491,16 @@
                         </p>
                     </div>
                 </div>
+            </section>
+
+            <section class="obs-card" id="repo-deps-panel" style="margin-top: 2rem">
+                <div class="obs-card-head">
+                    <div>
+                        <h2 class="obs-card-title">Declared Dependencies &amp; Automation</h2>
+                        <p class="obs-card-sub">Runtime and dev packages grouped by ecosystem. Click any package to explore ecosystem migrations.</p>
+                    </div>
+                </div>
+                <div id="repo-deps-body"></div>
             </section>
 
             </section><!-- /#screen-repo -->
