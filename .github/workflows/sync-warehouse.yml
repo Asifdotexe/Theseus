@@ -1,0 +1,64 @@
+name: Sync Observatory Warehouse
+
+on:
+  schedule:
+    - cron: "0 2 1 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: sync-warehouse
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    name: Sync from Hugging Face Warehouse
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch observatory bundle from Hugging Face
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          REPO_URL="https://huggingface.co/datasets/AsifSayyed/theseus-warehouse"
+          if [ -n "$HF_TOKEN" ]; then
+            REPO_URL="https://oauth2:${HF_TOKEN}@huggingface.co/datasets/AsifSayyed/theseus-warehouse"
+          fi
+          GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 "$REPO_URL" warehouse_tmp
+
+          SRC_DIR=""
+          if [ -d "warehouse_tmp/observatory" ]; then
+            SRC_DIR="warehouse_tmp/observatory"
+          elif [ -d "warehouse_tmp/data/observatory" ]; then
+            SRC_DIR="warehouse_tmp/data/observatory"
+          else
+            echo "::error::No observatory directory found in theseus-warehouse"
+            exit 1
+          fi
+
+          mkdir -p public/data/observatory
+          rsync -a --delete "$SRC_DIR/" public/data/observatory/
+          rm -rf warehouse_tmp
+
+      - name: Validate observatory JSON
+        run: |
+          test -f public/data/observatory/index.json
+          jq empty public/data/observatory/index.json
+          if [ -f public/data/observatory/telemetry.json ]; then
+            jq empty public/data/observatory/telemetry.json
+          fi
+
+      - name: Commit and push updated bundle
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/observatory/
+          if git diff --cached --quiet; then
+            echo "No observatory data changes."
+            exit 0
+          fi
+          git commit -m "chore(data): sync observatory bundle $(date -u +%Y-%m-%d)"
+          git push

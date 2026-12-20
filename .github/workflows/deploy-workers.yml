@@ -1,0 +1,34 @@
+name: Deploy Cloudflare Workers
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-workers
+  cancel-in-progress: true
+
+jobs:
+  verify-and-deploy:
+    name: Smoke Check & Deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify static assets and repo hygiene
+        run: |
+          test -f public/index.html
+          test -f public/data/observatory/index.json
+          jq empty public/data/observatory/index.json
+          if [ -n "$(find . -maxdepth 4 \( -name '*.py' -o -name '*.rs' \) -not -path './.git/*')" ]; then
+            echo "::error::Legacy Python or Rust files detected in repository"
+            exit 1
+          fi
+
+      - name: Deploy to Cloudflare Workers
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
