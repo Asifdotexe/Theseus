@@ -15,6 +15,7 @@ import { renderGlobalObservatory } from "./global.js";
 import { renderMethodology } from "./methodology.js";
 import {
   attachLegendHandlers,
+  attachRubberSegment,
   hideError,
   renderDependencies,
   renderFossils,
@@ -136,6 +137,10 @@ class TheseusObservatory {
     this.setupScaleToggle();
     this.setupCommandPalette();
     attachLegendHandlers(this.legend);
+    this.navRubber = attachRubberSegment(document.querySelector(".obs-nav-pills"));
+    this.modeRubber = attachRubberSegment(this.vizToggle);
+    this.scaleRubber = attachRubberSegment(this.scaleToggle);
+    this.repoRubber = attachRubberSegment(this.repoSelector);
 
     try {
       const [summaryData, telemetryData] = await Promise.all([
@@ -203,6 +208,7 @@ class TheseusObservatory {
       pill.classList.toggle("active", active);
       pill.setAttribute("aria-selected", active ? "true" : "false");
     });
+    this.navRubber?.sync(true);
 
     if (screen === "global" && !this.renderedScreens.global && this.indexData) {
       renderGlobalObservatory(
@@ -248,12 +254,14 @@ class TheseusObservatory {
       };
       this.repoSelector.appendChild(btn);
     });
+    this.repoRubber = attachRubberSegment(this.repoSelector);
   }
 
   updateActiveBtn(slug) {
     document.querySelectorAll(".repo-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.slug === slug);
     });
+    this.repoRubber?.sync(true);
   }
 
   async loadRepo(slug) {
@@ -297,6 +305,8 @@ class TheseusObservatory {
 
       this.updateActiveBtn(slug);
       this.renderChart();
+      this.modeRubber?.sync(false);
+      this.scaleRubber?.sync(false);
       updateInsights(this.points, this.years);
       renderFossils(this.fossils, data.repo_id, data.fossilsList);
       renderDependencies(data.top_dependencies, data.ai_summary);

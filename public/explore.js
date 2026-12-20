@@ -300,20 +300,20 @@ function buildScatterMapOnce(container, allRepos, onSelectRepo) {
     .range([2.5, 10]);
 
   const eraColor = {
-    pre_2018: "oklch(72% 0.16 65)",
-    "2018_2022": "oklch(62% 0.09 165)",
-    "2023_2026": "oklch(68% 0.14 195)",
+    pre_2018: "#9e3b24",
+    "2018_2022": "#7d5628",
+    "2023_2026": "#234066",
   };
 
   g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5, "~s"));
   g.append("g").call(d3.axisLeft(y).ticks(5));
-  g.selectAll(".tick text, .domain, .tick line").attr("fill", "oklch(65% 0.015 255)").attr("stroke", "oklch(25% 0.01 260)");
+  g.selectAll(".tick text, .domain, .tick line").attr("fill", "#544a3f").attr("stroke", "rgba(26, 22, 18, 0.15)");
 
   g.append("text")
     .attr("x", iw / 2)
     .attr("y", ih + 34)
     .attr("text-anchor", "middle")
-    .attr("fill", "oklch(45% 0.015 255)")
+    .attr("fill", "#665b4e")
     .style("font-size", "11px")
     .text("Latest Source Lines (log scale)");
 
@@ -324,9 +324,9 @@ function buildScatterMapOnce(container, allRepos, onSelectRepo) {
     .attr("cx", (d) => x(d.latest_source_lines))
     .attr("cy", (d) => y(d.latest_mean_age_years))
     .attr("r", (d) => rScale(d.stargazer_count || 0))
-    .attr("fill", (d) => eraColor[d.era_cohort] || "oklch(68% 0.14 195)")
-    .attr("fill-opacity", 0.6)
-    .attr("stroke", "oklch(2.5% 0.005 260)")
+    .attr("fill", (d) => eraColor[d.era_cohort] || "#9e3b24")
+    .attr("fill-opacity", 0.65)
+    .attr("stroke", "#f6f1e7")
     .attr("stroke-width", 0.6)
     .style("cursor", "pointer")
     .each(function (d) {

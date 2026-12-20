@@ -4,32 +4,32 @@
  */
 
 /**
- * Compute continuous perceptual color on the Geological Aging Ramp:
- *   t = 0.0 (oldest) -> deep bronze oklch(58% 0.12 65)
- *   t = 0.5 (mid)    -> muted slate oklch(62% 0.09 165)
- *   t = 1.0 (newest) -> glacial seafoam oklch(76% 0.12 195)
+ * Compute continuous perceptual color on the Geological Aging Ramp (Attic Clay -> Sepia -> Aegean Lapis):
+ *   t = 0.0 (oldest) -> Attic terracotta oklch(46% 0.14 34)
+ *   t = 0.5 (mid)    -> aged sepia oklch(44% 0.07 65)
+ *   t = 1.0 (newest) -> Aegean lapis oklch(36% 0.09 248)
  *
  * @param {string} year
  * @param {Array<string>} years
  * @returns {string}
  */
 export function geologicalColor(year, years) {
-  if (!years || years.length <= 1) return "oklch(68% 0.14 195)";
+  if (!years || years.length <= 1) return "#9e3b24";
   const idx = years.indexOf(year);
-  if (idx < 0) return "oklch(62% 0.09 165)";
+  if (idx < 0) return "#7d5628";
   const t = idx / (years.length - 1);
 
   let l, c, h;
   if (t <= 0.5) {
     const u = t * 2;
-    l = 58 + (62 - 58) * u;
-    c = 0.12 + (0.09 - 0.12) * u;
-    h = 65 + (165 - 65) * u;
+    l = 46 + (44 - 46) * u;
+    c = 0.14 + (0.07 - 0.14) * u;
+    h = 34 + (65 - 34) * u;
   } else {
     const u = (t - 0.5) * 2;
-    l = 62 + (76 - 62) * u;
-    c = 0.09 + (0.12 - 0.09) * u;
-    h = 165 + (195 - 165) * u;
+    l = 44 + (36 - 44) * u;
+    c = 0.07 + (0.09 - 0.07) * u;
+    h = 65 + (248 - 65) * u;
   }
   return `oklch(${l.toFixed(1)}% ${c.toFixed(3)} ${h.toFixed(1)})`;
 }
@@ -94,8 +94,8 @@ export class ChartRenderer {
       const color =
         vizMode === "identity"
           ? i === 0
-            ? "oklch(68% 0.14 195)"
-            : "oklch(58% 0.12 65)"
+            ? "#9e3b24"
+            : "#234066"
           : geologicalColor(year, years);
       const grad = defs
         .append("linearGradient")
@@ -110,7 +110,7 @@ export class ChartRenderer {
 
     if (vizMode === "identity") {
       ["original", "refactored"].forEach((id) => {
-        const color = id === "original" ? "oklch(68% 0.14 195)" : "oklch(58% 0.12 65)";
+        const color = id === "original" ? "#9e3b24" : "#234066";
         const grad = defs
           .append("linearGradient")
           .attr("id", `grad-id-${id}`)
@@ -217,8 +217,8 @@ export class ChartRenderer {
       .tickSize(-width);
 
     const yGroup = g.append("g").attr("class", "axis-y").call(yAxis);
-    yGroup.selectAll(".tick line").attr("stroke", "oklch(30% 0.01 260)").attr("stroke-dasharray", "3,3").attr("stroke-opacity", 0.5);
-    yGroup.selectAll("text").attr("x", -10).attr("fill", "oklch(55% 0.015 255)").attr("font-size", "10px").attr("font-family", "inherit");
+    yGroup.selectAll(".tick line").attr("stroke", "rgba(31, 27, 22, 0.12)").attr("stroke-dasharray", "3,3").attr("stroke-opacity", 0.7);
+    yGroup.selectAll("text").attr("x", -10).attr("fill", "#5a5147").attr("font-size", "10px").attr("font-family", "inherit");
     yGroup.select(".domain").remove();
 
     const xAxis = d3
@@ -227,15 +227,15 @@ export class ChartRenderer {
       .tickFormat(d3.timeFormat("%Y"));
 
     const xGroup = g.append("g").attr("class", "axis-x").attr("transform", `translate(0,${height})`).call(xAxis);
-    xGroup.selectAll("text").attr("y", 15).attr("fill", "oklch(55% 0.015 255)").attr("font-size", "11px").attr("letter-spacing", "0.05em").attr("font-family", "inherit");
-    xGroup.select(".domain").attr("stroke", "oklch(100% 0 0 / 0.1)");
-    xGroup.selectAll(".tick line").attr("stroke", "oklch(100% 0 0 / 0.1)");
+    xGroup.selectAll("text").attr("y", 15).attr("fill", "#5a5147").attr("font-size", "11px").attr("letter-spacing", "0.05em").attr("font-family", "inherit");
+    xGroup.select(".domain").attr("stroke", "rgba(31, 27, 22, 0.15)");
+    xGroup.selectAll(".tick line").attr("stroke", "rgba(31, 27, 22, 0.15)");
 
     g.append("text")
       .attr("class", "axis-label")
       .attr("x", width / 2)
       .attr("y", height + 40)
-      .attr("fill", "oklch(55% 0.015 255)")
+      .attr("fill", "#6b6156")
       .attr("font-size", "12px")
       .attr("text-anchor", "middle")
       .text("Time");
@@ -245,7 +245,7 @@ export class ChartRenderer {
       .attr("transform", "rotate(-90)")
       .attr("x", -height / 2)
       .attr("y", -45)
-      .attr("fill", "oklch(55% 0.015 255)")
+      .attr("fill", "#6b6156")
       .attr("font-size", "12px")
       .attr("text-anchor", "middle")
       .text("Lines of Code");
@@ -282,7 +282,7 @@ export class ChartRenderer {
       .attr("y", (d) => yCommits(d.commits_in_month || 0))
       .attr("width", barW)
       .attr("height", (d) => Math.max(0, ih - yCommits(d.commits_in_month || 0)))
-      .attr("fill", "oklch(35% 0.02 260)");
+      .attr("fill", "rgba(31, 27, 22, 0.25)");
 
     // Bot commits overlay
     g.selectAll(".act-bot")
@@ -294,7 +294,7 @@ export class ChartRenderer {
       .attr("y", (d) => yCommits(d.bot_commits))
       .attr("width", barW)
       .attr("height", (d) => Math.max(0, ih - yCommits(d.bot_commits)))
-      .attr("fill", "oklch(52% 0.22 285)");
+      .attr("fill", "#234066");
 
     // AI commits overlay
     g.selectAll(".act-ai")
@@ -306,7 +306,7 @@ export class ChartRenderer {
       .attr("y", (d) => yCommits((d.bot_commits || 0) + d.ai_commits))
       .attr("width", barW)
       .attr("height", (d) => Math.max(0, yCommits(d.bot_commits || 0) - yCommits((d.bot_commits || 0) + d.ai_commits)))
-      .attr("fill", "oklch(72% 0.16 65)");
+      .attr("fill", "#9e3b24");
 
     // Unique authors line
     if (points.length > 1) {
@@ -319,7 +319,7 @@ export class ChartRenderer {
       g.append("path")
         .datum(points)
         .attr("fill", "none")
-        .attr("stroke", "oklch(68% 0.14 195)")
+        .attr("stroke", "#7d5628")
         .attr("stroke-width", 1.5)
         .attr("d", authorLine);
     }
@@ -333,19 +333,19 @@ export class ChartRenderer {
       .attr("cx", (d) => xScale(d.date))
       .attr("cy", 2)
       .attr("r", 2.5)
-      .attr("fill", "oklch(72% 0.16 65)");
+      .attr("fill", "#9e3b24");
 
     const yAxis = d3.axisLeft(yCommits).ticks(3).tickFormat((v) => Math.round(v));
     const yG = g.append("g").call(yAxis);
-    yG.selectAll("text").attr("fill", "oklch(55% 0.015 255)").attr("font-size", "9px");
-    yG.selectAll("path, line").attr("stroke", "oklch(25% 0.01 260)");
+    yG.selectAll("text").attr("fill", "#544a3f").attr("font-size", "9px");
+    yG.selectAll("path, line").attr("stroke", "rgba(26, 22, 18, 0.15)");
 
     this.stripScrubber = g
       .append("line")
       .attr("class", "strip-scrubber-line hidden")
       .attr("y1", 0)
       .attr("y2", ih)
-      .attr("stroke", "oklch(68% 0.14 195 / 0.7)")
+      .attr("stroke", "rgba(158, 59, 36, 0.75)")
       .attr("stroke-width", 1.2);
   }
 
@@ -356,7 +356,7 @@ export class ChartRenderer {
       .attr("class", "scrubber-line hidden")
       .attr("y1", 0)
       .attr("y2", height)
-      .attr("stroke", "oklch(68% 0.14 195 / 0.6)")
+      .attr("stroke", "rgba(158, 59, 36, 0.65)")
       .attr("stroke-width", 1.2);
     this.scrubber = scrubber;
 

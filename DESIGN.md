@@ -9,11 +9,11 @@ description: Visualizing Plutarch's Ship of Theseus paradox across 1,846 open-so
 
 - **Product:** An interactive observatory tracking how much original code survives over time across 1,846 open-source repositories.
 - **Character:** `patient, exact, astronomical`
-- **World:** Late-night archival study and museum placards — dark ink surfaces, `1px` hairlines, geological strata, and plain human questions.
+- **World:** Greek museum placard and archival monograph — warm limestone, iron-gall ink, `1px` hairlines, geological strata, and plain human questions.
 - **Moments:**
   1. **The Paradox in Planks (`#global`):** One focal visual showing original timber vs. replaced planks over time.
   2. **The Living Strata (`#repo/<slug>`):** Geological aging ramp from ancient bronze to glacial seafoam, scrubbed at 60fps.
-- **Signature:** Monospace tabular figures (`JetBrains Mono`, `tabular-nums`) paired with `Playfair Display` editorial questions and `Cmd/Ctrl+K` keycaps.
+- **Signature:** Classical serif prose (`Newsreader` + `Playfair Display`), `JetBrains Mono` strictly for tabular numbers/hashes, Greek `Α · Β · Γ` chapter markers, and `Cmd/Ctrl+K` keycaps.
 
 ---
 
@@ -32,26 +32,26 @@ description: Visualizing Plutarch's Ship of Theseus paradox across 1,846 open-so
 
 ---
 
-## 3. Surfaces & Color (Zero Slop)
+## 3. Surfaces & Color (Museum Limestone & Iron-Gall Ink)
 
-- **Ink Ramp:**
-  - `abyss`: `oklch(5% 0.008 260)` (canvas)
-  - `surface`: `oklch(9% 0.01 260)` (cards, disclosures, chart panels)
-  - `surface-raised`: `oklch(13% 0.012 260)` (active nav, popovers, hover rows)
-  - `hairline`: `oklch(94% 0.004 255 / 0.08)` (`1px` structural borders)
-  - `hairline-strong`: `oklch(94% 0.004 255 / 0.16)` (interactive borders)
-- **Text Roles:**
-  - `ice`: `oklch(94% 0.004 255)` (primary)
-  - `mist`: `oklch(68% 0.014 255)` (secondary)
-  - `frost`: `oklch(50% 0.014 255)` (muted / metadata)
-- **Accents:**
-  - `seafoam`: `oklch(72% 0.12 192)` (active selection, surviving timber)
-  - `ember`: `oklch(74% 0.14 65)` (ancient strata, bulk events, AI highlights)
-  - `nebula`: `oklch(60% 0.16 285)` (autonomous bot series)
-- **Geological Aging Ramp (Data Strata Only):**
-  - Oldest (`t = 0.0`): `oklch(58% 0.12 65)` (deep bronze)
-  - Mid-era (`t = 0.5`): `oklch(62% 0.09 165)` (muted slate)
-  - Newest (`t = 1.0`): `oklch(76% 0.12 195)` (glacial seafoam)
+- **Limestone & Ink Ramp:**
+  - `abyss` (Canvas): `#f6f1e7` (warm Attic marble / papyrus)
+  - `surface` (Cards, disclosures, chart panels): `#fbf8f2`
+  - `surface-raised` (Active nav, popovers, hover rows): `#ece4d5`
+  - `hairline`: `rgba(26, 22, 18, 0.11)` (`1px` structural borders)
+  - `hairline-strong`: `rgba(26, 22, 18, 0.24)` (interactive borders)
+- **Text Roles (WCAG AA >= 4.5:1 on `#f6f1e7` / `#fbf8f2`):**
+  - `ice` (Primary iron-gall ink): `#1a1612`
+  - `mist` (Secondary umber): `#544a3f`
+  - `frost` (Muted stone): `#665b4e`
+- **Accents (Zero Green/Teal):**
+  - `seafoam` (Attic Terracotta — primary signal, original timber, active highlight): `#9e3b24`
+  - `ember` (Warm Sepia / Ochre — secondary series, bulk rewrites): `#7d5628`
+  - `nebula` (Aegean Lapis — replaced planks, autonomous bots): `#234066`
+- **Geological Aging Ramp (Attic Clay → Sepia → Aegean Lapis):**
+  - Oldest (`t = 0.0`): `oklch(46% 0.14 34)` (Attic terracotta)
+  - Mid-era (`t = 0.5`): `oklch(44% 0.07 65)` (aged sepia)
+  - Newest (`t = 1.0`): `oklch(36% 0.09 248)` (Aegean lapis)
 - **Forbidden CSS Primitives (Enforced in CI):**
   - `0` `backdrop-filter` blurs
   - `0` decorative `box-shadow` glows
@@ -62,8 +62,9 @@ description: Visualizing Plutarch's Ship of Theseus paradox across 1,846 open-so
 
 ## 4. Typography & Spacing
 
-- **Display (`Playfair Display`):** Large page & section questions only (`400`/`500` weight, `-0.02em` tracking). Never on labels or buttons.
-- **Interface & Data (`JetBrains Mono`):** All controls, tables, labels, and figures (`400`/`500` weight, `font-variant-numeric: tabular-nums`, sentence case—no uppercase wide-tracked labels).
+- **Display (`Playfair Display`):** Large page & section questions only (`400`/`500` weight, `-0.02em` tracking).
+- **Body Prose (`Newsreader`, fallback `Georgia, serif`):** All narrative paragraphs, descriptions, nav links, and drilldown summaries (`16px` base, `1.65` line-height).
+- **Tabular Figures & Code (`JetBrains Mono`):** Strictly numbers (`tabular-nums`), axis ticks, commit SHAs, file paths, and `Cmd/Ctrl+K` keycaps.
 - **4px Grid & Nested Radii:** Spacing in multiples of `4px` (`4, 8, 12, 16, 24, 32`). Radii: `4px` keycaps/tags, `6px` inputs/buttons, `10px` cards, `12px` panels.
 
 ---

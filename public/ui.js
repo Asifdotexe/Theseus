@@ -169,7 +169,7 @@ export class TooltipManager {
           <span class="tooltip-row-pct">${pct(foundationVal)}</span>
         </div>
         <div class="tooltip-row">
-          <span class="color-dot" style="background:oklch(76% 0.12 195)"></span>
+          <span class="color-dot" style="background:#234066"></span>
           <span class="tooltip-row-label">Later Strata</span>
           <span class="tooltip-row-value">${refactoredVal.toLocaleString()}</span>
           <span class="tooltip-row-pct">${pct(refactoredVal)}</span>
@@ -308,8 +308,8 @@ export function renderLegend(legendEl, years, vizMode) {
   const items =
     vizMode === "identity"
       ? [
-          { label: "Original Code", color: "oklch(68% 0.14 195)" },
-          { label: "Refactored", color: "oklch(58% 0.12 65)" },
+          { label: "Original Code", color: "#9e3b24" },
+          { label: "Refactored", color: "#234066" },
         ]
       : years.map((y) => ({
           label: y,
@@ -403,4 +403,48 @@ export function showError(errorEl, msg) {
 
 export function hideError(errorEl) {
   if (errorEl) errorEl.classList.add("hidden");
+}
+
+/**
+ * Attach a zero-dependency rubber-segment sliding indicator to any segmented control.
+ *
+ * @param {HTMLElement|null} container
+ * @returns {{sync: (animate?: boolean) => void}|null}
+ */
+export function attachRubberSegment(container) {
+  if (!container) return null;
+  container.classList.add("rubber-group");
+
+  let ind = container.querySelector(":scope > .rubber-indicator");
+  if (!ind) {
+    ind = document.createElement("span");
+    ind.className = "rubber-indicator";
+    ind.setAttribute("aria-hidden", "true");
+    container.prepend(ind);
+  }
+
+  const sync = (animate = true) => {
+    const active = container.querySelector(".active");
+    if (!active) {
+      ind.style.opacity = "0";
+      return;
+    }
+    if (!animate) ind.style.transition = "none";
+    ind.style.opacity = "1";
+    ind.style.width = `${active.offsetWidth}px`;
+    ind.style.height = `${active.offsetHeight}px`;
+    ind.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
+    if (!animate) {
+      void ind.offsetWidth;
+      ind.style.transition = "";
+    }
+  };
+
+  container.addEventListener("click", () => requestAnimationFrame(() => sync(true)));
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(() => sync(false)).observe(container);
+  }
+  document.fonts?.ready?.then(() => sync(false));
+  requestAnimationFrame(() => sync(false));
+  return { sync };
 }

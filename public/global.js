@@ -4,17 +4,18 @@
  */
 
 import { fetchLanguages } from "./api.js";
+import { attachRubberSegment } from "./ui.js";
 
 const COLORS = {
-  seafoam: "oklch(72% 0.12 192)",
-  ember: "oklch(74% 0.14 65)",
-  nebula: "oklch(60% 0.16 285)",
-  ice: "oklch(94% 0.004 255)",
-  mist: "oklch(68% 0.014 255)",
-  frost: "oklch(50% 0.014 255)",
-  slate: "oklch(62% 0.09 165)",
-  coral: "oklch(68% 0.15 25)",
-  gold: "oklch(78% 0.14 85)",
+  seafoam: "#9e3b24",
+  ember: "#7d5628",
+  nebula: "#234066",
+  ice: "#1a1612",
+  mist: "#544a3f",
+  frost: "#665b4e",
+  slate: "#4a4238",
+  coral: "#8c2f1a",
+  gold: "#946b2d",
 };
 
 const SERIES_PALETTE = [
@@ -66,7 +67,7 @@ function styleAxis(g) {
     .attr("fill", COLORS.mist)
     .style("font-family", "var(--font-mono)")
     .style("font-size", "11px");
-  g.selectAll("path, line").attr("stroke", "oklch(94% 0.004 255 / 0.1)");
+  g.selectAll("path, line").attr("stroke", "rgba(31, 27, 22, 0.15)");
 }
 
 export function renderGlobalObservatory(root, indexData, telemetryData) {
@@ -86,6 +87,7 @@ export function renderGlobalObservatory(root, indexData, telemetryData) {
 
   root.innerHTML = `
     <header class="obs-header">
+      <div class="greek-epigraph">Πλοῖον Θησέως · Plutarch, Life of Theseus</div>
       <h1>If every line of code is replaced, is it still the same ship?</h1>
       <p>Plutarch asked whether a ship whose planks are replaced one by one remains the same vessel. We tracked ${totalRepos} open-source codebases month by month to see how long original code actually survives.</p>
     </header>
@@ -96,16 +98,26 @@ export function renderGlobalObservatory(root, indexData, telemetryData) {
           <h2 class="obs-card-title">The Paradox in Planks</h2>
           <p class="obs-card-sub">Share of original source lines still standing vs. replaced over time across ${totalRepos} repositories</p>
         </div>
-        <div class="obs-pill-group" id="paradox-horizon-toggle" role="group" aria-label="Time horizon">
-          <button class="obs-mini-btn" data-months="6">6 months</button>
-          <button class="obs-mini-btn active" data-months="12">1 year</button>
-          <button class="obs-mini-btn" data-months="24">2 years</button>
-          <button class="obs-mini-btn" data-months="60">5 years</button>
-          <button class="obs-mini-btn" data-months="120">10 years</button>
+        <div class="horizon-tabs" id="paradox-horizon-toggle" role="group" aria-label="Time horizon">
+          <button class="horizon-btn" data-months="6">6 months</button>
+          <button class="horizon-btn active" data-months="12">1 year</button>
+          <button class="horizon-btn" data-months="24">2 years</button>
+          <button class="horizon-btn" data-months="60">5 years</button>
+          <button class="horizon-btn" data-months="120">10 years</button>
         </div>
       </div>
 
-      <div id="paradox-bar" class="paradox-bar-slot"></div>
+      <div id="paradox-bar" class="paradox-ship-stage">
+        <div class="trireme-layers">
+          <img src="assets/theseus_trireme.jpg" alt="Classical Greek trireme engraving showing original vs replaced planks" class="trireme-engraving trireme-replaced" width="1408" height="768" />
+          <img src="assets/theseus_trireme.jpg" alt="" aria-hidden="true" class="trireme-engraving trireme-original" id="trireme-original-layer" width="1408" height="768" />
+          <div class="trireme-plumb" id="trireme-plumb" aria-hidden="true"></div>
+        </div>
+        <div class="trireme-readout">
+          <span id="trireme-orig-label" class="trireme-orig-label">Original timber: --</span>
+          <span id="trireme-repl-label" class="trireme-repl-label">Replaced planks: --</span>
+        </div>
+      </div>
 
       <div class="paradox-figures">
         <div class="paradox-figure">
@@ -136,7 +148,7 @@ export function renderGlobalObservatory(root, indexData, telemetryData) {
 
       <details class="obs-drilldown" id="drill-survival">
         <summary>
-          <span class="drill-title">Survival by file type, era &amp; language</span>
+          <span class="drill-title"><span class="chapter-num">Α</span>Survival by file type, era &amp; language</span>
           <span class="drill-hint">Tests vs. source, Pre-LLM vs. AI-Era, and top languages</span>
         </summary>
         <div class="drill-body" id="drill-survival-body"></div>
@@ -144,7 +156,7 @@ export function renderGlobalObservatory(root, indexData, telemetryData) {
 
       <details class="obs-drilldown" id="drill-ecosystems">
         <summary>
-          <span class="drill-title">How ecosystems &amp; packages shift</span>
+          <span class="drill-title"><span class="chapter-num">Β</span>How ecosystems &amp; packages shift</span>
           <span class="drill-hint">Language share shifts, Python/JS/Rust/Go migrations, and dependency growth</span>
         </summary>
         <div class="drill-body" id="drill-ecosystems-body"></div>
@@ -152,7 +164,7 @@ export function renderGlobalObservatory(root, indexData, telemetryData) {
 
       <details class="obs-drilldown" id="drill-ai">
         <summary>
-          <span class="drill-title">Bots &amp; AI coding agents</span>
+          <span class="drill-title"><span class="chapter-num">Γ</span>Bots &amp; AI coding agents</span>
           <span class="drill-hint">Bot share, AI trailer surge, agent breakdown, and commit hygiene</span>
         </summary>
         <div class="drill-body" id="drill-ai-body"></div>
@@ -160,7 +172,7 @@ export function renderGlobalObservatory(root, indexData, telemetryData) {
 
       <details class="obs-drilldown" id="drill-retention">
         <summary>
-          <span class="drill-title">Does repository size change survival?</span>
+          <span class="drill-title"><span class="chapter-num">Δ</span>Does repository size change survival?</span>
           <span class="drill-hint">1-year retention across Small, Medium, Large, and Monorepo codebases</span>
         </summary>
         <div class="drill-body" id="drill-retention-body"></div>
@@ -174,10 +186,12 @@ export function renderGlobalObservatory(root, indexData, telemetryData) {
   const drawParadox = () => {
     renderParadoxVisual(root.querySelector("#paradox-bar"), curve, selectedMonths);
   };
-  root.querySelector("#paradox-horizon-toggle").addEventListener("click", (e) => {
-    const btn = e.target.closest(".obs-mini-btn");
+  const horizonGroup = root.querySelector("#paradox-horizon-toggle");
+  attachRubberSegment(horizonGroup);
+  horizonGroup.addEventListener("click", (e) => {
+    const btn = e.target.closest(".horizon-btn");
     if (!btn) return;
-    root.querySelectorAll("#paradox-horizon-toggle .obs-mini-btn").forEach((b) => b.classList.remove("active"));
+    root.querySelectorAll("#paradox-horizon-toggle .horizon-btn").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     selectedMonths = parseInt(btn.dataset.months, 10);
     drawParadox();
@@ -202,80 +216,37 @@ export function renderGlobalObservatory(root, indexData, telemetryData) {
   setupDrill("drill-retention", (body) => renderRetentionTab(body, telemetryData));
 }
 
-/* ---------------- FOCAL VISUAL: THE PARADOX IN PLANKS ---------------- */
+/* ---------------- FOCAL VISUAL: SHIP ENGRAVING AS LIVE PLANK SPLIT ---------------- */
 function renderParadoxVisual(container, curve, targetMonths) {
-  const d3 = window.d3;
   if (!curve.length) return;
 
-  // Find closest point to targetMonths
   const pt = curve.reduce((best, d) =>
     Math.abs(d.age_months - targetMonths) < Math.abs(best.age_months - targetMonths) ? d : best
   );
   const originalPct = Math.max(0, Math.min(100, pt.survival * 100));
   const replacedPct = 100 - originalPct;
 
-  const W = 880;
-  const H = 120;
-  const svg = makeSvg(container, W, H);
+  const origLayer = container.querySelector("#trireme-original-layer");
+  const plumb = container.querySelector("#trireme-plumb");
+  const origLabel = container.querySelector("#trireme-orig-label");
+  const replLabel = container.querySelector("#trireme-repl-label");
 
-  // Proportion plank bar
-  const barX = 0;
-  const barY = 12;
-  const barW = W;
-  const barH = 38;
-  const origW = (originalPct / 100) * barW;
+  // Map 0-100% survival onto the actual ship hull bounds within the 16:9 canvas (~8% stern to ~92% prow)
+  const hullPct = 8 + (originalPct / 100) * 84;
+  const clipRight = 100 - hullPct;
 
-  svg
-    .append("rect")
-    .attr("x", barX)
-    .attr("y", barY)
-    .attr("width", barW)
-    .attr("height", barH)
-    .attr("rx", 4)
-    .attr("fill", "oklch(13% 0.012 260)")
-    .attr("stroke", "oklch(94% 0.004 255 / 0.1)");
-
-  svg
-    .append("rect")
-    .attr("x", barX)
-    .attr("y", barY)
-    .attr("width", Math.max(2, origW))
-    .attr("height", barH)
-    .attr("rx", 4)
-    .attr("fill", COLORS.seafoam);
-
-  // Plank tick marks across the bar to evoke ship timbers
-  const ticks = 24;
-  for (let i = 1; i < ticks; i++) {
-    const tx = (i / ticks) * barW;
-    svg
-      .append("line")
-      .attr("x1", tx)
-      .attr("x2", tx)
-      .attr("y1", barY + 1)
-      .attr("y2", barY + barH - 1)
-      .attr("stroke", "oklch(5% 0.008 260 / 0.55)")
-      .attr("stroke-width", 1);
+  if (origLayer) {
+    origLayer.style.clipPath = `inset(0 ${clipRight.toFixed(2)}% 0 0)`;
   }
-
-  svg
-    .append("text")
-    .attr("x", 0)
-    .attr("y", barY + barH + 24)
-    .attr("fill", COLORS.seafoam)
-    .style("font-family", "var(--font-mono)")
-    .style("font-size", "12px")
-    .text(`Original timber: ${originalPct.toFixed(1)}%`);
-
-  svg
-    .append("text")
-    .attr("x", barW)
-    .attr("y", barY + barH + 24)
-    .attr("text-anchor", "end")
-    .attr("fill", COLORS.mist)
-    .style("font-family", "var(--font-mono)")
-    .style("font-size", "12px")
-    .text(`Replaced planks: ${replacedPct.toFixed(1)}% (at ${pt.age_months}m · ${(pt.n_cohorts || 0).toLocaleString()} cohorts)`);
+  if (plumb) {
+    plumb.style.left = `${hullPct.toFixed(2)}%`;
+  }
+  if (origLabel) {
+    origLabel.textContent = `Original timber: ${originalPct.toFixed(1)}%`;
+  }
+  if (replLabel) {
+    replLabel.textContent = `Replaced planks: ${replacedPct.toFixed(1)}% (${pt.age_months}m · ${(pt.n_cohorts || 0).toLocaleString()} cohorts)`;
+  }
 }
 
 /* ---------------- DRILLDOWN 1: SURVIVAL CURVES ---------------- */
@@ -328,7 +299,9 @@ function renderSurvivalTab(container, indexData) {
     );
   };
 
-  container.querySelector("#survival-group-toggle").addEventListener("click", (e) => {
+  const survGroup = container.querySelector("#survival-group-toggle");
+  attachRubberSegment(survGroup);
+  survGroup.addEventListener("click", (e) => {
     const btn = e.target.closest(".obs-mini-btn");
     if (!btn) return;
     container.querySelectorAll("#survival-group-toggle .obs-mini-btn").forEach((b) => b.classList.remove("active"));
@@ -560,7 +533,9 @@ function renderEcosystemsTab(container, telemetry) {
     });
   };
 
-  container.querySelector("#migration-eco-tabs").addEventListener("click", (e) => {
+  const ecoGroup = container.querySelector("#migration-eco-tabs");
+  attachRubberSegment(ecoGroup);
+  ecoGroup.addEventListener("click", (e) => {
     const btn = e.target.closest(".obs-mini-btn");
     if (!btn) return;
     container.querySelectorAll("#migration-eco-tabs .obs-mini-btn").forEach((b) => b.classList.remove("active"));

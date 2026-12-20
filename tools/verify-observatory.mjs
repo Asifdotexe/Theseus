@@ -12,13 +12,21 @@ import assert from "node:assert/strict";
 const BASE_URL = process.argv[2] || "http://127.0.0.1:8787";
 const SCREENSHOT_DIR = process.env.SCREENSHOT_DIR || "";
 
-// 0. Static CSS-slop check on public/style.css
+// 0. Static CSS-slop & dark-hue leftover check on public/
 const cssText = fs.readFileSync("public/style.css", "utf8");
 const cssLines = cssText.split(/\r?\n/).length;
 const slopMatches = cssText.match(/backdrop-filter|box-shadow|linear-gradient|radial-gradient/g) || [];
 console.log(`public/style.css: ${cssLines} lines, ${slopMatches.length} slop primitives`);
 assert.ok(cssLines < 1100, `Expected public/style.css < 1100 lines, got ${cssLines}`);
 assert.equal(slopMatches.length, 0, `Found CSS slop primitives: ${slopMatches.join(", ")}`);
+
+for (const file of ["style.css", "global.js", "explore.js", "methodology.js", "chart.js", "ui.js"]) {
+  const txt = fs.readFileSync(path.join("public", file), "utf8");
+  const darkHits = txt.match(/oklch\([^)]*\b(260|285)\b[^)]*\)/g) || [];
+  assert.equal(darkHits.length, 0, `Leftover dark/purple oklch in ${file}: ${darkHits.join(", ")}`);
+  const greenHits = txt.match(/#1f5c63|#4b6b5c|rgba\(31,\s*92,\s*99/gi) || [];
+  assert.equal(greenHits.length, 0, `Leftover green/teal color in ${file}: ${greenHits.join(", ")}`);
+}
 
 const CHROME_CANDIDATES = [
   "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
@@ -35,6 +43,27 @@ const pwEntry = process.env.NODE_PATH
   ? path.join(process.env.NODE_PATH, "playwright-core", "index.js")
   : "playwright-core";
 const { chromium } = require(pwEntry);
+
+async function assertRubberAligned(page, selector, label) {
+  await page.waitForTimeout(340);
+  const delta = await page.evaluate((sel) => {
+    const group = document.querySelector(sel);
+    if (!group) return { missing: sel };
+    const ind = group.querySelector(":scope > .rubber-indicator");
+    const active = group.querySelector(".active");
+    if (!ind || !active) return { missing: `${sel} ind/active` };
+    const ir = ind.getBoundingClientRect();
+    const ar = active.getBoundingClientRect();
+    return {
+      dx: Math.round(Math.abs(ir.left - ar.left) * 100) / 100,
+      dy: Math.round(Math.abs(ir.top - ar.top) * 100) / 100,
+      dw: Math.round(Math.abs(ir.width - ar.width) * 100) / 100,
+    };
+  }, selector);
+  assert.ok(!delta.missing, `[${label}] Missing rubber element: ${delta.missing}`);
+  assert.ok(delta.dx <= 2 && delta.dy <= 2 && delta.dw <= 2, `[${label}] Rubber misalignment: ${JSON.stringify(delta)}`);
+  return delta;
+}
 
 async function assertCleanSvgGeometry(page, label) {
   const bad = await page.evaluate(() => {
@@ -90,11 +119,54 @@ try {
   // 1. Load #global and measure initial blocking data payload
   await page.goto(`${BASE_URL}/#global`, { waitUntil: "networkidle" });
   await page.waitForSelector(".paradox-figures .paradox-val");
-  await page.waitForSelector("#paradox-bar svg rect");
+  await page.waitForSelector("#trireme-original-layer");
   trackingInitial = false;
 
   const kpiBoxes = await page.locator(".telemetry-stat").count();
   assert.equal(kpiBoxes, 0, `Expected 0 SaaS KPI boxes on #global, got ${kpiBoxes}`);
+
+  const typographyCheck = await page.evaluate(() => ({
+    bodyFont: getComputedStyle(document.body).fontFamily,
+    globalMaxW: getComputedStyle(document.getElementById("screen-global")).maxWidth,
+  }));
+  console.log("Typography & column:", JSON.stringify(typographyCheck));
+  assert.ok(!/JetBrains Mono/i.test(typographyCheck.bodyFont), `Expected serif body prose, got ${typographyCheck.bodyFont}`);
+  assert.equal(typographyCheck.globalMaxW, "840px", `Expected 840px essay column, got ${typographyCheck.globalMaxW}`);
+
+  // WCAG AA contrast check (>= 4.5:1) on Museum Limestone palette
+  const contrastReport = await page.evaluate(() => {
+    const parseRgb = (str) => {
+      const m = str.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
+    };
+    const lum = ([r, g, b]) => {
+      const f = (c) => {
+        const s = c / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const ratio = (c1, c2) => {
+      const l1 = lum(parseRgb(c1));
+      const l2 = lum(parseRgb(c2));
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
+    const bg = getComputedStyle(document.body).backgroundColor;
+    const primary = getComputedStyle(document.querySelector(".obs-header h1")).color;
+    const secondary = getComputedStyle(document.querySelector(".paradox-q")).color;
+    const muted = getComputedStyle(document.querySelector(".paradox-note")).color;
+    const accent = getComputedStyle(document.querySelector(".paradox-val.accent")).color;
+    return {
+      primary: Math.round(ratio(primary, bg) * 100) / 100,
+      secondary: Math.round(ratio(secondary, bg) * 100) / 100,
+      muted: Math.round(ratio(muted, bg) * 100) / 100,
+      accent: Math.round(ratio(accent, bg) * 100) / 100,
+    };
+  });
+  console.log("WCAG contrast ratios on #f7f4ee:", JSON.stringify(contrastReport));
+  for (const [role, val] of Object.entries(contrastReport)) {
+    assert.ok(val >= 4.5, `WCAG AA failed for ${role}: ${val} < 4.5`);
+  }
 
   // Exclude background idle-prefetched repos-index.json from initial #global blocking payload
   let blockingBytes = 0;
@@ -110,8 +182,8 @@ try {
 
   // Exercise Paradox horizon toggle
   await page.click(`#paradox-horizon-toggle button[data-months="60"]`);
-  await page.waitForSelector("#paradox-bar svg rect");
-  await assertCleanSvgGeometry(page, "global:paradox:60m");
+  const clip = await page.locator("#trireme-original-layer").evaluate((el) => el.style.clipPath);
+  assert.ok(clip.includes("inset("), `Expected trireme clip-path to update, got ${clip}`);
 
   // Drilldown 1: Survival
   await page.click("#drill-survival summary");
@@ -278,6 +350,23 @@ try {
   assert.equal(activeId, "cmdk-trigger", `Expected focus restored to cmdk-trigger, got ${activeId}`);
 
   // Reduced-motion context check
+  // Rubber segment alignment across all 7 controls
+  await page.goto(`${BASE_URL}/#global`, { waitUntil: "networkidle" });
+  await page.click("#drill-survival summary");
+  await page.click("#drill-ecosystems summary");
+  const rNav = await assertRubberAligned(page, ".obs-nav-pills", "nav");
+  const rHor = await assertRubberAligned(page, "#paradox-horizon-toggle", "horizon");
+  const rSurv = await assertRubberAligned(page, "#survival-group-toggle", "survival");
+  const rMig = await assertRubberAligned(page, "#migration-eco-tabs", "migrations");
+
+  await page.goto(`${BASE_URL}/#repo/0xAX__linux-insides`, { waitUntil: "networkidle" });
+  await page.waitForSelector("#main-chart path.layer");
+  const rMode = await assertRubberAligned(page, "#viz-mode-toggle", "vizMode");
+  const rScale = await assertRubberAligned(page, "#scale-toggle", "scale");
+  await page.click("#repo-selector .repo-btn:nth-child(2)");
+  const rRepo = await assertRubberAligned(page, "#repo-selector", "repoSelector");
+  console.log("Rubber segment deltas (px):", JSON.stringify({ rNav, rHor, rSurv, rMig, rMode, rScale, rRepo }));
+
   const rmCtx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
   const rmPage = await rmCtx.newPage();
   await rmPage.goto(`${BASE_URL}/#global`, { waitUntil: "networkidle" });

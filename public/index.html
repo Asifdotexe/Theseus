@@ -119,11 +119,11 @@
         <!-- Preload critical assets for Core Web Vitals -->
         <link rel="preload" href="style.css" as="style" />
 
-        <!-- Typography: Playfair Display (Serif) & JetBrains Mono (Mono) -->
+        <!-- Typography: Playfair Display (Display), Newsreader (Prose), JetBrains Mono (Tabular Figures) -->
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link
-            href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap"
+            href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..500;1,6..72,400&family=Playfair+Display:wght@400;500;600&display=swap"
             rel="stylesheet"
         />
         <link rel="stylesheet" href="style.css" />
@@ -143,7 +143,10 @@
         <nav class="observatory-bar" aria-label="Observatory Navigation">
             <div class="obs-bar-inner">
                 <a href="#global" class="obs-brand">
-                    <img src="assets/theseus_favicon.png" alt="" class="obs-emblem" width="24" height="24" />
+                    <svg class="obs-emblem" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M3 16c4 3 14 3 18 0l-2 4H5l-2-4Z" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M12 4v12M12 4l6 8h-6" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                    </svg>
                     <span class="obs-title">Ship of Theseus</span>
                     <span class="obs-badge" id="obs-dataset-badge">2026_Q4 · 1,846 Repos</span>
                 </a>

@@ -19,8 +19,8 @@ export function renderMethodology(root, telemetryData) {
         </div>
       </div>
       <div class="obs-chart-legend">
-        <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:oklch(68% 0.14 195)"></span>Supported</span>
-        <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:oklch(45% 0.015 255)"></span>Null Retained</span>
+        <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:#9e3b24"></span>Supported</span>
+        <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:#665b4e"></span>Null Retained</span>
       </div>
       <div id="hyp-scorecard-chart"></div>
 
@@ -116,15 +116,15 @@ function drawScorecard(container, hyps, root) {
   g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5));
   g.append("g").call(d3.axisLeft(y));
   g.selectAll(".tick text, .domain, .tick line")
-    .attr("fill", "oklch(65% 0.015 255)")
-    .attr("stroke", "oklch(25% 0.01 260)");
+    .attr("fill", "#5a5147")
+    .attr("stroke", "rgba(31, 27, 22, 0.15)");
 
   g.append("line")
     .attr("x1", x(0))
     .attr("x2", x(0))
     .attr("y1", 0)
     .attr("y2", ih)
-    .attr("stroke", "oklch(45% 0.015 255)");
+    .attr("stroke", "#6b6156");
 
   g.selectAll("rect")
     .data(hyps)
@@ -135,7 +135,7 @@ function drawScorecard(container, hyps, root) {
     .attr("width", (d) => Math.max(3, Math.abs(x(d.effect_size) - x(0))))
     .attr("height", y.bandwidth())
     .attr("rx", 3)
-    .attr("fill", (d) => (d.verdict === "Supported" ? "oklch(68% 0.14 195)" : "oklch(45% 0.015 255)"))
+    .attr("fill", (d) => (d.verdict === "Supported" ? "#9e3b24" : "#665b4e"))
     .style("cursor", "pointer")
     .on("click", (_, d) => {
       const drawer = root.querySelector(`#hyp-drawer-${d.id}`);
@@ -152,7 +152,7 @@ function drawScorecard(container, hyps, root) {
     .attr("x", (d) => (d.effect_size >= 0 ? x(d.effect_size) + 6 : x(d.effect_size) - 6))
     .attr("y", (d) => y(d.id) + y.bandwidth() / 2 + 4)
     .attr("text-anchor", (d) => (d.effect_size >= 0 ? "start" : "end"))
-    .attr("fill", "oklch(96% 0.003 255)")
+    .attr("fill", "#1f1b16")
     .style("font-family", "var(--font-mono)")
     .style("font-size", "11px")
     .text((d) => d.effect_size.toFixed(3));
