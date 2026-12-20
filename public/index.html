@@ -141,18 +141,66 @@
 
         <div class="noise-overlay"></div>
 
+        <!-- Persistent Top Observatory Bar -->
+        <nav class="observatory-bar" aria-label="Observatory Navigation">
+            <div class="obs-bar-inner">
+                <a href="#global" class="obs-brand">
+                    <img src="assets/theseus_favicon.png" alt="" class="obs-emblem" width="24" height="24" />
+                    <span class="obs-title">Ship of Theseus</span>
+                    <span class="obs-badge" id="obs-dataset-badge">2026_Q4 · 1,846 Repos</span>
+                </a>
+
+                <div class="obs-nav-pills" role="tablist" aria-label="Observatory Screens">
+                    <a href="#global" class="obs-pill active" data-route="global" role="tab" aria-selected="true">Global Index</a>
+                    <a href="#explore" class="obs-pill" data-route="explore" role="tab" aria-selected="false">Corpus Explorer</a>
+                    <a href="#repo" class="obs-pill" data-route="repo" role="tab" aria-selected="false">Repo Observatory</a>
+                    <a href="#methodology" class="obs-pill" data-route="methodology" role="tab" aria-selected="false">Hypotheses &amp; Method</a>
+                </div>
+
+                <button type="button" id="cmdk-trigger" class="cmdk-trigger" aria-label="Quick jump to repository (Ctrl+K or Cmd+K)">
+                    <span class="cmdk-label">Jump to repo…</span>
+                    <kbd class="cmdk-kbd" id="cmdk-kbd-hint">Ctrl K</kbd>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Cmd/Ctrl+K Quick Repo Jump Modal -->
+        <div id="repo-jump-modal" class="cmdk-modal hidden" role="dialog" aria-modal="true" aria-labelledby="cmdk-input-label">
+            <div class="cmdk-backdrop" id="cmdk-backdrop"></div>
+            <div class="cmdk-panel">
+                <div class="cmdk-search-row">
+                    <label id="cmdk-input-label" for="cmdk-input" class="visually-hidden">Search repositories</label>
+                    <input type="text" id="cmdk-input" class="cmdk-input" placeholder="Search 1,846 repositories (e.g. facebook/react, tokio-rs/tokio)…" autocomplete="off" />
+                    <button type="button" id="cmdk-close" class="cmdk-esc" aria-label="Close">ESC</button>
+                </div>
+                <ul id="cmdk-results" class="cmdk-results" role="listbox"></ul>
+            </div>
+        </div>
+
         <main class="container">
+            <!-- SCREEN 1: GLOBAL OBSERVATORY (#global) -->
+            <section id="screen-global" class="observatory-screen" aria-label="Global Index">
+                <div id="global-root">
+                    <div class="obs-loading">Loading global observatory telemetry…</div>
+                </div>
+            </section>
+
+            <!-- SCREEN 2: CORPUS EXPLORER (#explore) -->
+            <section id="screen-explore" class="observatory-screen hidden" aria-label="Corpus Explorer">
+                <div id="explore-root">
+                    <div class="obs-loading">Loading repository corpus…</div>
+                </div>
+            </section>
+
+            <!-- SCREEN 3: PER-REPO OBSERVATORY (#repo/<slug>) -->
+            <section id="screen-repo" class="observatory-screen hidden" aria-label="Repo Observatory">
             <header class="hero">
-                <div class="author-badge">Project by Asif Sayyed <span style="opacity: 0.7; margin-left: 10px;">| Last Updated: <time datetime="2026-07-26">July 26, 2026</time></span></div>
-                <h1 class="title">The Ship of Theseus</h1>
-                <p class="subtitle">
+                <div class="author-badge" id="repo-meta-badge">Project by Asif Sayyed</div>
+                <h1 class="title" id="repo-title">The Ship of Theseus</h1>
+                <p class="subtitle" id="repo-subtitle">
                     Track how much of your codebase's original code still
                     survives over time.
                 </p>
-                <blockquote class="aeo-extraction">
-                    <strong>What is the Ship of Theseus Code Visualizer?</strong>
-                    <span>Ship of Theseus is an open-source tool that analyzes Git histories to show how quickly software evolves and how much of its original foundation remains.</span>
-                </blockquote>
 
                 <div class="controls-bar">
                     <div
@@ -368,46 +416,6 @@
                 </div>
             </section>
 
-            <section class="repo-request surface-panel">
-                <h2 class="repo-request-title">
-                    <span class="repo-request-icon">&#9733;</span>
-                    Request a repository
-                </h2>
-                <p class="repo-request-desc">
-                    Don't see your favourite open source repository? Drop the URL
-                    below.
-                </p>
-                <form class="repo-request-form" id="repo-request-form">
-                    <div class="repo-request-field">
-                        <label for="repo-url" class="visually-hidden"
-                            >Repository URL</label
-                        >
-                        <input
-                            type="text"
-                            id="repo-url"
-                            class="repo-request-input"
-                            placeholder="github.com/owner/repo"
-                            required
-                            maxlength="200"
-                            aria-describedby="repo-url-hint"
-                        />
-                        <span id="repo-url-hint" class="repo-request-hint"
-                            >Full URL or owner/repo format</span
-                        >
-                    </div>
-                    <button type="submit" class="repo-request-submit">
-                        Submit request
-                    </button>
-                    <p
-                        class="repo-request-feedback"
-                        id="repo-request-feedback"
-                        aria-live="polite"
-                    ></p>
-                </form>
-                <p class="repo-request-note">
-                    Opens a pre-filled GitHub issue template. Zero cost, no tracking.
-                </p>
-            </section>
             <section class="fossil-finder surface-panel">
                 <h2 class="section-title">Ancient Code Fragments</h2>
                 <p class="fossil-hint">
@@ -461,69 +469,12 @@
                 </div>
             </section>
 
-            <section class="personal-narrative">
-                <details>
-                    <summary class="narrative-title">
-                        Where did this all come from?
-                    </summary>
-                    <div class="narrative-content">
-                        <p>
-                            Built by Asif Sayyed, a data scientist wondering if
-                            the
-                            <a
-                                href="https://second-brain.asifdotexe.workers.dev/?stackedNotes=ship-of-theseus"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="philosophy-link"
-                                >Ship of Theseus</a
-                            >
-                            paradox applies to codebases, if you replace every
-                            line over time, is it still the same repo? This tool
-                            tracks how much original code survives as projects
-                            evolve.
-                        </p>
-                        <div class="signature">
-                            Asif Sayyed<br />
-                            <span class="signature-subtitle"
-                                >Data Scientist who also happens to read far too
-                                much philosophy</span
-                            >
-                        </div>
-                    </div>
-                </details>
-            </section>
+            </section><!-- /#screen-repo -->
 
-            <section class="faq-section">
-                <h2 class="section-title">Frequently Asked Questions</h2>
-                <div class="faq-grid">
-                    <div class="faq-item">
-                        <h3>What is the Ship of Theseus Code Visualizer?</h3>
-                        <p>The Ship of Theseus Code Visualizer is an open-source tool that analyzes Git repository histories to show how much of a codebase's original code still survives over time.</p>
-                    </div>
-                    <div class="faq-item">
-                        <h3>Why is codebase entropy important?</h3>
-                        <p>Codebase entropy shows how quickly software is changing. A stable architecture holds onto old code, while frequent rewrites result in high entropy and rapid loss of original lines.</p>
-                    </div>
-                    <div class="faq-item">
-                        <h3>How does the visualizer calculate codebase survival?</h3>
-                        <p>It uses Git history to track each line of code from its creation commit. By comparing historical snapshots, it calculates the exact percentage of original lines still present today.</p>
-                    </div>
-                    <div class="faq-item">
-                        <h3>What programming languages does the visualizer support?</h3>
-                        <p>The Ship of Theseus tool analyzes Git commits directly, meaning it is entirely language-agnostic. It works out-of-the-box with Python, JavaScript, HTML, CSS, C++, Rust, and any other text-based language.</p>
-                    </div>
-                    <div class="faq-item">
-                        <h3>Is this tool free to use?</h3>
-                        <p>Yes, the Ship of Theseus Code Visualizer is completely free and open-source. You can access the source code on GitHub and use it to analyze your own repositories.</p>
-                    </div>
-                    <div class="faq-item">
-                        <h3>How do I interpret the visualizer graphs?</h3>
-                        <p>The chronological mode shows code loss over time, while the identity mode groups remaining code by its original commit. A steep drop indicates major rewrites, while a flat line suggests stable architecture.</p>
-                    </div>
-                    <div class="faq-item">
-                        <h3>What is a 'fossil' in this context?</h3>
-                        <p>A fossil is a specific line of code that has survived unchanged over a long period. We track two types: the Historical Fossil (from the repository's origin), and the Living Fossil (the absolute oldest line of code still present in the codebase today).</p>
-                    </div>
+            <!-- SCREEN 4: HYPOTHESES & METHODOLOGY (#methodology) -->
+            <section id="screen-methodology" class="observatory-screen hidden" aria-label="Hypotheses and Methodology">
+                <div id="methodology-root">
+                    <div class="obs-loading">Loading statistical hypotheses…</div>
                 </div>
             </section>
 

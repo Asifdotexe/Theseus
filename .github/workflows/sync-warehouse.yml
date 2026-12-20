@@ -44,10 +44,19 @@ jobs:
           rsync -a --delete "$SRC_DIR/" public/data/observatory/
           rm -rf warehouse_tmp
 
+      - name: Split observatory JSON slices
+        run: node tools/split-observatory.mjs
+
       - name: Validate observatory JSON
         run: |
           test -f public/data/observatory/index.json
+          test -f public/data/observatory/global-summary.json
+          test -f public/data/observatory/languages.json
+          test -f public/data/observatory/repos-index.json
           jq empty public/data/observatory/index.json
+          jq empty public/data/observatory/global-summary.json
+          jq empty public/data/observatory/languages.json
+          jq empty public/data/observatory/repos-index.json
           if [ -f public/data/observatory/telemetry.json ]; then
             jq empty public/data/observatory/telemetry.json
           fi
