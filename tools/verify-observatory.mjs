@@ -10,6 +10,15 @@ import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 
 const BASE_URL = process.argv[2] || "http://127.0.0.1:8787";
+const SCREENSHOT_DIR = process.env.SCREENSHOT_DIR || "";
+
+// 0. Static CSS-slop check on public/style.css
+const cssText = fs.readFileSync("public/style.css", "utf8");
+const cssLines = cssText.split(/\r?\n/).length;
+const slopMatches = cssText.match(/backdrop-filter|box-shadow|linear-gradient|radial-gradient/g) || [];
+console.log(`public/style.css: ${cssLines} lines, ${slopMatches.length} slop primitives`);
+assert.ok(cssLines < 1100, `Expected public/style.css < 1100 lines, got ${cssLines}`);
+assert.equal(slopMatches.length, 0, `Found CSS slop primitives: ${slopMatches.join(", ")}`);
 
 const CHROME_CANDIDATES = [
   "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
@@ -80,9 +89,12 @@ try {
 
   // 1. Load #global and measure initial blocking data payload
   await page.goto(`${BASE_URL}/#global`, { waitUntil: "networkidle" });
-  await page.waitForSelector(".telemetry-hero-strip .telemetry-stat-value");
-  await page.waitForSelector("#survival-chart svg path");
+  await page.waitForSelector(".paradox-figures .paradox-val");
+  await page.waitForSelector("#paradox-bar svg rect");
   trackingInitial = false;
+
+  const kpiBoxes = await page.locator(".telemetry-stat").count();
+  assert.equal(kpiBoxes, 0, `Expected 0 SaaS KPI boxes on #global, got ${kpiBoxes}`);
 
   // Exclude background idle-prefetched repos-index.json from initial #global blocking payload
   let blockingBytes = 0;
@@ -94,17 +106,24 @@ try {
   }
   console.log(`#global blocking data total: ${blockingBytes.toLocaleString()} B`);
   assert.ok(blockingBytes < 120 * 1024, `Expected <120 KB blocking data, got ${blockingBytes}`);
-  await assertCleanSvgGeometry(page, "global:survival:category");
+  await assertCleanSvgGeometry(page, "global:paradox");
 
-  // Exercise all Survival toggles
+  // Exercise Paradox horizon toggle
+  await page.click(`#paradox-horizon-toggle button[data-months="60"]`);
+  await page.waitForSelector("#paradox-bar svg rect");
+  await assertCleanSvgGeometry(page, "global:paradox:60m");
+
+  // Drilldown 1: Survival
+  await page.click("#drill-survival summary");
+  await page.waitForSelector("#survival-chart svg path");
   for (const grp of ["era", "language", "bulk", "category"]) {
     await page.click(`#survival-group-toggle button[data-group="${grp}"]`);
     await page.waitForSelector("#survival-chart svg path");
     await assertCleanSvgGeometry(page, `global:survival:${grp}`);
   }
 
-  // Exercise Ecosystems & Migrations + all 4 eco tabs
-  await page.click(`.obs-subtab[data-tab="ecosystems"]`);
+  // Drilldown 2: Ecosystems & Migrations
+  await page.click("#drill-ecosystems summary");
   await page.waitForSelector("#lang-shifts-chart svg rect");
   await assertCleanSvgGeometry(page, "global:ecosystems");
   for (const eco of ["js", "rust", "go", "python"]) {
@@ -113,13 +132,13 @@ try {
     await assertCleanSvgGeometry(page, `global:migrations:${eco}`);
   }
 
-  // Exercise AI & Bot Telemetry
-  await page.click(`.obs-subtab[data-tab="ai"]`);
+  // Drilldown 3: Bots & AI
+  await page.click("#drill-ai summary");
   await page.waitForSelector("#ai-agents-chart svg rect");
   await assertCleanSvgGeometry(page, "global:ai");
 
-  // Exercise Retention by Size
-  await page.click(`.obs-subtab[data-tab="retention"]`);
+  // Drilldown 4: Retention by size
+  await page.click("#drill-retention summary");
   await page.waitForSelector("#retention-slope-chart svg line");
   await assertCleanSvgGeometry(page, "global:retention");
 
@@ -232,6 +251,11 @@ try {
         `[${vpName} ${w}x${h}] Horizontal overflow on ${route}: scrollWidth=${overflow.scrollW} > innerWidth=${overflow.innerW}`
       );
       await assertCleanSvgGeometry(page, `${vpName}:${route}`);
+      if (SCREENSHOT_DIR && (vpName === "desktop" || vpName === "mobile")) {
+        fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+        const safeName = route.replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "");
+        await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${vpName}_${safeName}.png`) });
+      }
     }
     console.log(`Verified 0px horizontal overflow across all 4 routes at ${vpName} (${w}x${h})`);
   }

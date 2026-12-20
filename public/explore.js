@@ -44,12 +44,12 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
 
   root.innerHTML = `
     <header class="obs-header">
-      <h1>Corpus Explorer</h1>
-      <p>Search, filter, and compare all ${repos.length.toLocaleString()} repositories in the ${indexData.quarter || "2026_Q4"} index. Click any repository to inspect its geological strata.</p>
+      <h1>Browse all ${repos.length.toLocaleString()} ships</h1>
+      <p>Search and compare every repository in the ${indexData.quarter || "2026_Q4"} index. Select any row or dot to inspect its history.</p>
     </header>
 
     <div class="explorer-controls">
-      <input type="text" id="exp-search" class="explorer-search" placeholder="Filter by owner/repo…" />
+      <input type="text" id="exp-search" class="explorer-search" placeholder="Filter by owner/repo" />
       <select id="exp-lang" class="explorer-select" aria-label="Filter by language">
         <option value="">All Languages</option>
         ${languages.map((l) => `<option value="${l}">${l}</option>`).join("")}
@@ -96,8 +96,8 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
             <th tabindex="0" role="button" aria-sort="none" data-sort="primary_language">Language</th>
             <th tabindex="0" role="button" aria-sort="none" data-sort="era_cohort">Era</th>
             <th tabindex="0" role="button" aria-sort="descending" data-sort="stargazer_count">Stars</th>
-            <th tabindex="0" role="button" aria-sort="none" data-sort="latest_source_lines">Source Lines</th>
-            <th tabindex="0" role="button" aria-sort="none" data-sort="latest_mean_age_years">Mean Age (yrs)</th>
+            <th tabindex="0" role="button" aria-sort="none" data-sort="latest_source_lines">Lines of code</th>
+            <th tabindex="0" role="button" aria-sort="none" data-sort="latest_mean_age_years">Avg line lifespan</th>
             <th tabindex="0" role="button" aria-sort="none" data-sort="months_captured">Months</th>
             <th tabindex="0" role="button" aria-sort="none" data-sort="latest_ai_share">AI %</th>
             <th tabindex="0" role="button" aria-sort="none" data-sort="latest_bot_share">Bot %</th>

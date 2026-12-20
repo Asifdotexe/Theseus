@@ -139,8 +139,6 @@
             </div>
         </noscript>
 
-        <div class="noise-overlay"></div>
-
         <!-- Persistent Top Observatory Bar -->
         <nav class="observatory-bar" aria-label="Observatory Navigation">
             <div class="obs-bar-inner">
@@ -150,15 +148,15 @@
                     <span class="obs-badge" id="obs-dataset-badge">2026_Q4 · 1,846 Repos</span>
                 </a>
 
-                <div class="obs-nav-pills" role="tablist" aria-label="Observatory Screens">
-                    <a href="#global" class="obs-pill active" data-route="global" role="tab" aria-selected="true">Global Index</a>
-                    <a href="#explore" class="obs-pill" data-route="explore" role="tab" aria-selected="false">Corpus Explorer</a>
-                    <a href="#repo" class="obs-pill" data-route="repo" role="tab" aria-selected="false">Repo Observatory</a>
-                    <a href="#methodology" class="obs-pill" data-route="methodology" role="tab" aria-selected="false">Hypotheses &amp; Method</a>
+                <div class="obs-nav-pills" role="tablist" aria-label="Observatory Navigation">
+                    <a href="#global" class="obs-pill active" data-route="global" role="tab" aria-selected="true">The Paradox</a>
+                    <a href="#explore" class="obs-pill" data-route="explore" role="tab" aria-selected="false">Browse 1,846 Ships</a>
+                    <a href="#repo" class="obs-pill" data-route="repo" role="tab" aria-selected="false">Inspect a Ship</a>
+                    <a href="#methodology" class="obs-pill" data-route="methodology" role="tab" aria-selected="false">What We Proved</a>
                 </div>
 
                 <button type="button" id="cmdk-trigger" class="cmdk-trigger" aria-label="Quick jump to repository (Ctrl+K or Cmd+K)">
-                    <span class="cmdk-label">Jump to repo…</span>
+                    <span class="cmdk-label">Jump to repo</span>
                     <kbd class="cmdk-kbd" id="cmdk-kbd-hint">Ctrl K</kbd>
                 </button>
             </div>
@@ -170,7 +168,7 @@
             <div class="cmdk-panel">
                 <div class="cmdk-search-row">
                     <label id="cmdk-input-label" for="cmdk-input" class="visually-hidden">Search repositories</label>
-                    <input type="text" id="cmdk-input" class="cmdk-input" placeholder="Search 1,846 repositories (e.g. facebook/react, tokio-rs/tokio)…" autocomplete="off" />
+                    <input type="text" id="cmdk-input" class="cmdk-input" placeholder="Search 1,846 repositories" autocomplete="off" />
                     <button type="button" id="cmdk-close" class="cmdk-esc" aria-label="Close">ESC</button>
                 </div>
                 <ul id="cmdk-results" class="cmdk-results" role="listbox"></ul>
@@ -302,14 +300,14 @@
                 ></div>
 
                 <div id="temporal-hud" class="temporal-hud" aria-live="polite">
-                    <div class="hud-cell"><span class="hud-label">Snapshot</span><span class="hud-val" id="hud-date">----</span></div>
-                    <div class="hud-cell"><span class="hud-label">Foundation</span><span class="hud-val" id="hud-foundation">--</span></div>
-                    <div class="hud-cell"><span class="hud-label">Mean Age</span><span class="hud-val" id="hud-age">--</span></div>
-                    <div class="hud-cell"><span class="hud-label">Total Lines</span><span class="hud-val" id="hud-lines">--</span></div>
+                    <div class="hud-cell"><span class="hud-label">Month</span><span class="hud-val" id="hud-date">----</span></div>
+                    <div class="hud-cell"><span class="hud-label">Original timber</span><span class="hud-val" id="hud-foundation">--</span></div>
+                    <div class="hud-cell"><span class="hud-label">Avg line lifespan</span><span class="hud-val" id="hud-age">--</span></div>
+                    <div class="hud-cell"><span class="hud-label">Total lines</span><span class="hud-val" id="hud-lines">--</span></div>
                     <div class="hud-cell"><span class="hud-label">Commits</span><span class="hud-val" id="hud-commits">--</span></div>
                     <div class="hud-cell"><span class="hud-label">Authors</span><span class="hud-val" id="hud-authors">--</span></div>
-                    <div class="hud-cell"><span class="hud-label">Automation</span><span class="hud-val" id="hud-automation">--</span></div>
-                    <span id="hud-bulk-flag" class="hud-bulk-flag hidden">Bulk Event</span>
+                    <div class="hud-cell"><span class="hud-label">Bots &amp; AI</span><span class="hud-val" id="hud-automation">--</span></div>
+                    <span id="hud-bulk-flag" class="hud-bulk-flag hidden">Bulk rewrite</span>
                 </div>
 
                 <div id="chart-container" class="chart-wrapper">
@@ -424,17 +422,17 @@
                 </div>
                 <div class="insight-card surface-panel" id="card-age">
                     <h3 class="card-title">
-                        What's the average code age?
+                        How long does one line live on average?
                         <span
                             class="help-icon"
                             tabindex="0"
-                            data-tooltip="Average age of all code lines in today's codebase"
+                            data-tooltip="Average lifespan of all lines still present in this snapshot"
                             >?</span
                         >
                     </h3>
                     <div class="card-content">
                         <p class="metric-value" id="mean-code-age">--</p>
-                        <p class="metric-label">Average code age</p>
+                        <p class="metric-label">Average line lifespan</p>
                     </div>
                 </div>
             </section>

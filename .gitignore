@@ -216,3 +216,5 @@ __marimo__/
 presentation/
 temp_fossil_repos/
 docs/theseus_blog.md
+.agents/skills/
+skills-lock.json

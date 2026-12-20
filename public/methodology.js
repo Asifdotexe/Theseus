@@ -7,8 +7,8 @@ export function renderMethodology(root, telemetryData) {
 
   root.innerHTML = `
     <header class="obs-header">
-      <h1>Hypotheses &amp; Methodology</h1>
-      <p>Statistical scorecard (H1–H6), cohort definitions, and open-data provenance for the 2026_Q4 observatory release.</p>
+      <h1>What we proved</h1>
+      <p>Six statistical hypotheses (H1–H6), plain-language definitions, and open-data archives for the ${telemetryData.window?.curr_label || "2026"} release.</p>
     </header>
 
     <div class="obs-card" style="margin-bottom: 1.5rem">
