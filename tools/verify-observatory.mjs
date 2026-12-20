@@ -210,6 +210,62 @@ try {
     console.log(`Verified edge-case repo [${label}]: ${slug}`);
   }
 
+  // 5. Phase 5: 3-viewport overflow + keyboard a11y + prefers-reduced-motion matrix
+  const viewports = [
+    ["desktop", 1440, 900],
+    ["tablet", 768, 1024],
+    ["mobile", 375, 812],
+  ];
+  const routes = ["#global", "#explore", "#methodology", "#repo/0xAX__linux-insides"];
+
+  for (const [vpName, w, h] of viewports) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const route of routes) {
+      await page.goto(`${BASE_URL}/${route}`, { waitUntil: "networkidle" });
+      await page.waitForTimeout(100);
+      const overflow = await page.evaluate(() => ({
+        scrollW: document.documentElement.scrollWidth,
+        innerW: window.innerWidth,
+      }));
+      assert.ok(
+        overflow.scrollW <= overflow.innerW,
+        `[${vpName} ${w}x${h}] Horizontal overflow on ${route}: scrollWidth=${overflow.scrollW} > innerWidth=${overflow.innerW}`
+      );
+      await assertCleanSvgGeometry(page, `${vpName}:${route}`);
+    }
+    console.log(`Verified 0px horizontal overflow across all 4 routes at ${vpName} (${w}x${h})`);
+  }
+
+  // Keyboard a11y: Cmd/Ctrl+K Escape focus-restore + #explore th Enter sort
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`${BASE_URL}/#explore`, { waitUntil: "networkidle" });
+  await page.waitForSelector("#exp-tbody tr");
+  const th = page.locator(`.explorer-table th[data-sort="repo_id"]`);
+  await th.focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await th.getAttribute("aria-sort"), "ascending", "Expected aria-sort=ascending on Enter");
+
+  await page.focus("#cmdk-trigger");
+  await page.keyboard.press("Control+k");
+  await page.waitForSelector("#repo-jump-modal:not(.hidden)");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#repo-jump-modal", { state: "hidden" });
+  const activeId = await page.evaluate(() => document.activeElement?.id);
+  assert.equal(activeId, "cmdk-trigger", `Expected focus restored to cmdk-trigger, got ${activeId}`);
+
+  // Reduced-motion context check
+  const rmCtx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+  const rmPage = await rmCtx.newPage();
+  await rmPage.goto(`${BASE_URL}/#global`, { waitUntil: "networkidle" });
+  const rmOk = await rmPage.evaluate(() => {
+    const matches = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const dur = parseFloat(getComputedStyle(document.querySelector(".obs-pill")).transitionDuration || "0");
+    return matches && dur <= 0.001;
+  });
+  assert.equal(rmOk, true, "Expected prefers-reduced-motion: reduce to cap transitionDuration <= 0.001s");
+  await rmCtx.close();
+  console.log("Verified keyboard navigation, aria-sort, focus restore, and prefers-reduced-motion.");
+
   assert.equal(consoleErrors.length, 0, `Console errors: ${consoleErrors.join(" | ")}`);
   assert.equal(pageErrors.length, 0, `Page errors: ${pageErrors.join(" | ")}`);
   assert.equal(httpErrors.length, 0, `HTTP errors: ${httpErrors.join(" | ")}`);

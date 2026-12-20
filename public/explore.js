@@ -92,15 +92,15 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
       <table class="explorer-table">
         <thead>
           <tr>
-            <th data-sort="repo_id">Repository</th>
-            <th data-sort="primary_language">Language</th>
-            <th data-sort="era_cohort">Era</th>
-            <th data-sort="stargazer_count">Stars</th>
-            <th data-sort="latest_source_lines">Source Lines</th>
-            <th data-sort="latest_mean_age_years">Mean Age (yrs)</th>
-            <th data-sort="months_captured">Months</th>
-            <th data-sort="latest_ai_share">AI %</th>
-            <th data-sort="latest_bot_share">Bot %</th>
+            <th tabindex="0" role="button" aria-sort="none" data-sort="repo_id">Repository</th>
+            <th tabindex="0" role="button" aria-sort="none" data-sort="primary_language">Language</th>
+            <th tabindex="0" role="button" aria-sort="none" data-sort="era_cohort">Era</th>
+            <th tabindex="0" role="button" aria-sort="descending" data-sort="stargazer_count">Stars</th>
+            <th tabindex="0" role="button" aria-sort="none" data-sort="latest_source_lines">Source Lines</th>
+            <th tabindex="0" role="button" aria-sort="none" data-sort="latest_mean_age_years">Mean Age (yrs)</th>
+            <th tabindex="0" role="button" aria-sort="none" data-sort="months_captured">Months</th>
+            <th tabindex="0" role="button" aria-sort="none" data-sort="latest_ai_share">AI %</th>
+            <th tabindex="0" role="button" aria-sort="none" data-sort="latest_bot_share">Bot %</th>
           </tr>
         </thead>
         <tbody id="exp-tbody"></tbody>
@@ -210,8 +210,9 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
     if (tr) onSelectRepo(tr.dataset.slug);
   });
 
-  root.querySelectorAll(".explorer-table th[data-sort]").forEach((th) => {
-    th.addEventListener("click", () => {
+  const headerEls = root.querySelectorAll(".explorer-table th[data-sort]");
+  headerEls.forEach((th) => {
+    const activateSort = () => {
       const key = th.dataset.sort;
       if (state.sortKey === key) {
         state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
@@ -219,8 +220,25 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
         state.sortKey = key;
         state.sortDir = typeof repos[0]?.[key] === "number" ? "desc" : "asc";
       }
+      headerEls.forEach((h) =>
+        h.setAttribute(
+          "aria-sort",
+          h.dataset.sort === state.sortKey
+            ? state.sortDir === "asc"
+              ? "ascending"
+              : "descending"
+            : "none"
+        )
+      );
       state.page = 1;
       update({ refilter: true });
+    };
+    th.addEventListener("click", activateSort);
+    th.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        activateSort();
+      }
     });
   });
 

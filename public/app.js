@@ -378,8 +378,10 @@ class TheseusObservatory {
 
     let activeIdx = 0;
     let matches = [];
+    let lastFocused = null;
 
     const open = async () => {
+      lastFocused = document.activeElement;
       modal.classList.remove("hidden");
       input.value = "";
       if (!this.repos.length) {
@@ -392,6 +394,9 @@ class TheseusObservatory {
 
     const close = () => {
       modal.classList.add("hidden");
+      if (lastFocused && typeof lastFocused.focus === "function") {
+        lastFocused.focus();
+      }
     };
 
     const select = (slug) => {

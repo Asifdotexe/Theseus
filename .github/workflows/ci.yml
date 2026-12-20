@@ -1,0 +1,48 @@
+name: Observatory CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Syntax, 1,846-Repo Sweep & Wrangler Dry-Run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check repo hygiene (zero Python/Rust files)
+        run: |
+          if [ -n "$(find . -maxdepth 4 \( -name '*.py' -o -name '*.rs' \) -not -path './.git/*')" ]; then
+            echo "::error::Legacy Python or Rust files detected in repository"
+            exit 1
+          fi
+
+      - name: Validate observatory JSONs
+        run: |
+          for f in index.json global-summary.json languages.json repos-index.json telemetry.json; do
+            test -f "public/data/observatory/$f"
+            jq empty "public/data/observatory/$f"
+          done
+
+      - name: Syntax check JS and MJS modules
+        run: |
+          for f in public/*.js tools/*.mjs; do
+            node --check "$f"
+          done
+
+      - name: Run 1,846-repo invariant sweep
+        run: node tools/sweep-repos.mjs
+
+      - name: Wrangler deploy dry-run
+        run: npx --yes wrangler@4.176.0 deploy --dry-run

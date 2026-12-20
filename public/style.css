@@ -2297,3 +2297,66 @@ svg#main-chart rect[tabindex="0"]:focus {
     border-style: dashed;
     color: var(--mist);
 }
+
+
+/* ==========================================================================
+   Phase 5: Focus Visibility, Reduced Motion & Zero-Overflow Responsive Guards
+   ========================================================================== */
+
+:focus-visible {
+    outline: 2px solid var(--seafoam);
+    outline-offset: 2px;
+}
+
+.def-table-wrap {
+    overflow-x: auto;
+}
+
+@media (max-width: 600px) {
+    .container {
+        padding: 1rem;
+    }
+    .observatory-screen {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+    .obs-card {
+        padding: 1rem;
+    }
+    .obs-pill {
+        font-size: 0.7rem;
+        padding: 0.3rem 0.65rem;
+    }
+    .hyp-drawer summary {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .def-table th {
+        width: auto;
+    }
+    .def-table th,
+    .def-table td {
+        word-break: break-word;
+    }
+    .selector-pill,
+    #repo-selector {
+        flex-wrap: wrap;
+        max-width: 100%;
+    }
+    .fossil-card,
+    .fossil-code,
+    .repo-description {
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
+}

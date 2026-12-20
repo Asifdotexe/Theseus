@@ -49,6 +49,7 @@ export function renderMethodology(root, telemetryData) {
 
     <div class="obs-card" style="margin-bottom: 1.5rem">
       <h2 class="obs-card-title" style="margin-bottom: 1rem">Metric &amp; Tier Definitions</h2>
+      <div class="def-table-wrap">
       <table class="def-table">
         <tbody>
           <tr>
@@ -73,6 +74,7 @@ export function renderMethodology(root, telemetryData) {
           </tr>
         </tbody>
       </table>
+      </div>
     </div>
 
     <div class="obs-card">
