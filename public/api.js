@@ -3,10 +3,52 @@
  */
 
 let indexCache = null;
+let globalSummaryCache = null;
+let languagesCache = null;
+let reposIndexCache = null;
 let telemetryCache = null;
 
 /**
- * Fetch and cache the global observatory index (survival curves + repo directory).
+ * Fetch and cache the lightweight global summary (<80 KB) for #global initial load.
+ * @returns {Promise<object>}
+ */
+export async function fetchGlobalSummary() {
+  if (globalSummaryCache) return globalSummaryCache;
+  globalSummaryCache = fetch("data/observatory/global-summary.json").then((res) => {
+    if (!res.ok) throw new Error(`HTTP ${res.status} loading global-summary.json`);
+    return res.json();
+  });
+  return globalSummaryCache;
+}
+
+/**
+ * Fetch and cache per-language survival curves (lazy-loaded on Top Languages toggle).
+ * @returns {Promise<object>}
+ */
+export async function fetchLanguages() {
+  if (languagesCache) return languagesCache;
+  languagesCache = fetch("data/observatory/languages.json").then((res) => {
+    if (!res.ok) throw new Error(`HTTP ${res.status} loading languages.json`);
+    return res.json();
+  });
+  return languagesCache;
+}
+
+/**
+ * Fetch and cache the 1,846-repo directory for #explore and Cmd/Ctrl+K.
+ * @returns {Promise<object>}
+ */
+export async function fetchReposIndex() {
+  if (reposIndexCache) return reposIndexCache;
+  reposIndexCache = fetch("data/observatory/repos-index.json").then((res) => {
+    if (!res.ok) throw new Error(`HTTP ${res.status} loading repos-index.json`);
+    return res.json();
+  });
+  return reposIndexCache;
+}
+
+/**
+ * Fetch and cache the full observatory index (fallback).
  * @returns {Promise<object>}
  */
 export async function fetchObservatoryIndex() {

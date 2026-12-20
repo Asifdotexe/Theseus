@@ -12,7 +12,14 @@ function getSizeTier(lines) {
 }
 
 export function renderCorpusExplorer(root, indexData, onSelectRepo) {
-  const repos = indexData.repos || [];
+  const rawRepos = indexData.repos || [];
+  // Pre-compute search keys & size tiers once to keep filter passes sub-millisecond
+  const repos = rawRepos.map((r) => ({
+    ...r,
+    _searchKey: `${r.repo_id || ""} ${r.slug || ""}`.toLowerCase(),
+    _sizeTier: getSizeTier(r.latest_source_lines || 0),
+  }));
+
   const languages = Array.from(
     new Set(repos.map((r) => r.primary_language).filter(Boolean))
   ).sort();
@@ -31,6 +38,9 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
     page: 1,
     showMap: false,
   };
+
+  let filteredRepos = [];
+  let scatterCircles = null; // Map<slug, SVGCircleElement> built once
 
   root.innerHTML = `
     <header class="obs-header">
@@ -112,44 +122,49 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
   const mapToggle = root.querySelector("#exp-map-toggle");
   const mapCard = root.querySelector("#exp-scatter-card");
   const tbody = root.querySelector("#exp-tbody");
+  const countEl = root.querySelector("#exp-count");
+  const pageInfoEl = root.querySelector("#exp-page-info");
+  const pageNumEl = root.querySelector("#exp-page-num");
+  const prevBtn = root.querySelector("#exp-prev");
+  const nextBtn = root.querySelector("#exp-next");
 
-  function getFiltered() {
+  function filterAndSort() {
     const q = state.query.trim().toLowerCase();
-    const list = repos.filter((r) => {
-      if (q && !r.repo_id.toLowerCase().includes(q) && !r.slug.toLowerCase().includes(q)) return false;
+    filteredRepos = repos.filter((r) => {
+      if (q && !r._searchKey.includes(q)) return false;
       if (state.language && r.primary_language !== state.language) return false;
       if (state.era && r.era_cohort !== state.era) return false;
-      if (state.size && getSizeTier(r.latest_source_lines || 0) !== state.size) return false;
+      if (state.size && r._sizeTier !== state.size) return false;
       if (state.status && r.scrape_status !== state.status) return false;
       return true;
     });
 
-    list.sort((a, b) => {
-      const va = a[state.sortKey] ?? "";
-      const vb = b[state.sortKey] ?? "";
-      if (typeof va === "number" && typeof vb === "number") {
-        return state.sortDir === "asc" ? va - vb : vb - va;
-      }
-      return state.sortDir === "asc"
+    const key = state.sortKey;
+    const asc = state.sortDir === "asc";
+    const isNum = typeof repos[0]?.[key] === "number";
+
+    filteredRepos.sort((a, b) => {
+      const va = a[key] ?? (isNum ? 0 : "");
+      const vb = b[key] ?? (isNum ? 0 : "");
+      if (isNum) return asc ? va - vb : vb - va;
+      return asc
         ? String(va).localeCompare(String(vb))
         : String(vb).localeCompare(String(va));
     });
-    return list;
   }
 
-  function update() {
-    const filtered = getFiltered();
-    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  function renderPageAndScatter() {
+    const totalPages = Math.max(1, Math.ceil(filteredRepos.length / PAGE_SIZE));
     if (state.page > totalPages) state.page = totalPages;
 
     const start = (state.page - 1) * PAGE_SIZE;
-    const slice = filtered.slice(start, start + PAGE_SIZE);
+    const slice = filteredRepos.slice(start, start + PAGE_SIZE);
 
-    root.querySelector("#exp-count").textContent = `Showing ${filtered.length.toLocaleString()} of ${repos.length.toLocaleString()} repositories`;
-    root.querySelector("#exp-page-info").textContent = `Sorted by ${state.sortKey} (${state.sortDir})`;
-    root.querySelector("#exp-page-num").textContent = `Page ${state.page} of ${totalPages}`;
-    root.querySelector("#exp-prev").disabled = state.page <= 1;
-    root.querySelector("#exp-next").disabled = state.page >= totalPages;
+    countEl.textContent = `Showing ${filteredRepos.length.toLocaleString()} of ${repos.length.toLocaleString()} repositories`;
+    pageInfoEl.textContent = `Sorted by ${state.sortKey} (${state.sortDir})`;
+    pageNumEl.textContent = `Page ${state.page} of ${totalPages}`;
+    prevBtn.disabled = state.page <= 1;
+    nextBtn.disabled = state.page >= totalPages;
 
     tbody.innerHTML = slice
       .map(
@@ -169,8 +184,25 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
       .join("");
 
     if (state.showMap) {
-      renderScatterMap(root.querySelector("#exp-scatter-chart"), filtered, onSelectRepo);
+      if (!scatterCircles) {
+        scatterCircles = buildScatterMapOnce(
+          root.querySelector("#exp-scatter-chart"),
+          repos,
+          onSelectRepo
+        );
+      }
+      const visibleSlugs = new Set(filteredRepos.map((r) => r.slug));
+      for (const [slug, circle] of scatterCircles.entries()) {
+        circle.style.display = visibleSlugs.has(slug) ? "" : "none";
+      }
     }
+  }
+
+  function update({ refilter = true } = {}) {
+    const t0 = performance.now();
+    if (refilter) filterAndSort();
+    renderPageAndScatter();
+    window.__exploreLastUpdateMs = Math.round((performance.now() - t0) * 100) / 100;
   }
 
   tbody.addEventListener("click", (e) => {
@@ -188,7 +220,7 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
         state.sortDir = typeof repos[0]?.[key] === "number" ? "desc" : "asc";
       }
       state.page = 1;
-      update();
+      update({ refilter: true });
     });
   });
 
@@ -198,32 +230,30 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
   sizeEl.addEventListener("change", () => { state.size = sizeEl.value; state.page = 1; update(); });
   statusEl.addEventListener("change", () => { state.status = statusEl.value; state.page = 1; update(); });
 
-  root.querySelector("#exp-prev").addEventListener("click", () => {
-    if (state.page > 1) { state.page--; update(); }
+  prevBtn.addEventListener("click", () => {
+    if (state.page > 1) { state.page--; update({ refilter: false }); }
   });
-  root.querySelector("#exp-next").addEventListener("click", () => {
+  nextBtn.addEventListener("click", () => {
     state.page++;
-    update();
+    update({ refilter: false });
   });
 
   mapToggle.addEventListener("click", () => {
     state.showMap = !state.showMap;
     mapToggle.classList.toggle("active", state.showMap);
     mapCard.classList.toggle("hidden", !state.showMap);
-    if (state.showMap) update();
+    if (state.showMap) update({ refilter: false });
   });
 
-  update();
+  update({ refilter: true });
 }
 
-function renderScatterMap(container, repos, onSelectRepo) {
+function buildScatterMapOnce(container, allRepos, onSelectRepo) {
   const d3 = window.d3;
-  const pts = repos.filter((r) => (r.latest_source_lines || 0) > 10 && r.latest_mean_age_years != null);
+  const pts = allRepos.filter((r) => (r.latest_source_lines || 0) > 10 && r.latest_mean_age_years != null);
   container.innerHTML = "";
-  if (!pts.length) {
-    container.innerHTML = `<p class="obs-card-sub">No matching repositories with source lines &gt; 10.</p>`;
-    return;
-  }
+  const circleMap = new Map();
+  if (!pts.length) return circleMap;
 
   const W = 900;
   const H = 360;
@@ -281,7 +311,12 @@ function renderScatterMap(container, repos, onSelectRepo) {
     .attr("stroke", "oklch(2.5% 0.005 260)")
     .attr("stroke-width", 0.6)
     .style("cursor", "pointer")
+    .each(function (d) {
+      circleMap.set(d.slug, this);
+    })
     .on("click", (_, d) => onSelectRepo(d.slug))
     .append("title")
     .text((d) => `${d.repo_id} (${d.primary_language}) · ${d.latest_source_lines.toLocaleString()} lines · ${d.latest_mean_age_years.toFixed(2)} yrs`);
+
+  return circleMap;
 }

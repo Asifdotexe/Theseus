@@ -2,6 +2,8 @@
  * global.js - Global Observatory (#global) charts & telemetry views.
  */
 
+import { fetchLanguages } from "./api.js";
+
 const COLORS = {
   seafoam: "oklch(68% 0.14 195)",
   ember: "oklch(72% 0.16 65)",
@@ -167,7 +169,13 @@ function renderSurvivalTab(container, indexData) {
   `;
 
   let group = "category";
-  const draw = () => {
+  const draw = async () => {
+    if (group === "language" && !indexData.by_language) {
+      container.querySelector("#survival-chart").innerHTML =
+        `<p class="obs-card-sub">Loading language survival curves…</p>`;
+      const langData = await fetchLanguages();
+      indexData.by_language = langData.by_language || {};
+    }
     const seriesList = getSurvivalSeries(indexData, group);
     const legendEl = container.querySelector("#survival-legend");
     legendEl.innerHTML = seriesList

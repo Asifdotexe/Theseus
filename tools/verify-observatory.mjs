@@ -1,0 +1,180 @@
+/**
+ * verify-observatory.mjs
+ * Exhaustive headless browser invariant & performance verification for #115.
+ * Usage: node tools/verify-observatory.mjs [baseUrl]
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import assert from "node:assert/strict";
+
+const BASE_URL = process.argv[2] || "http://127.0.0.1:8787";
+
+const CHROME_CANDIDATES = [
+  "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+];
+
+const executablePath = CHROME_CANDIDATES.find((p) => fs.existsSync(p));
+if (!executablePath) {
+  throw new Error("No local Chrome or Edge binary found.");
+}
+
+const require = createRequire(import.meta.url);
+const pwEntry = process.env.NODE_PATH
+  ? path.join(process.env.NODE_PATH, "playwright-core", "index.js")
+  : "playwright-core";
+const { chromium } = require(pwEntry);
+
+async function assertCleanSvgGeometry(page, label) {
+  const bad = await page.evaluate(() => {
+    const attrs = ["d", "cx", "cy", "r", "x", "y", "width", "height"];
+    const issues = [];
+    document.querySelectorAll("svg").forEach((svg, idx) => {
+      if (svg.closest(".hidden")) return;
+      svg.querySelectorAll("path, circle, rect, line").forEach((el) => {
+        for (const a of attrs) {
+          const v = el.getAttribute(a);
+          if (v && (/NaN|Infinity|undefined/.test(v))) {
+            issues.push(`svg[${idx}] <${el.tagName} ${a}="${v.slice(0, 40)}">`);
+          }
+        }
+      });
+    });
+    return issues;
+  });
+  assert.equal(bad.length, 0, `[${label}] Bad SVG geometry: ${bad.join("; ")}`);
+}
+
+const browser = await chromium.launch({
+  executablePath,
+  headless: true,
+});
+
+const consoleErrors = [];
+const pageErrors = [];
+const httpErrors = [];
+const initialDataBytes = new Map();
+let trackingInitial = true;
+
+try {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+  page.on("response", async (res) => {
+    if (res.status() >= 400) {
+      httpErrors.push(`${res.status()} ${res.url()}`);
+    }
+    if (trackingInitial && res.url().includes("/data/observatory/") && res.status() === 200) {
+      try {
+        const buf = await res.body();
+        initialDataBytes.set(res.url(), buf.length);
+      } catch {}
+    }
+  });
+
+  // 1. Load #global and measure initial blocking data payload
+  await page.goto(`${BASE_URL}/#global`, { waitUntil: "networkidle" });
+  await page.waitForSelector(".telemetry-hero-strip .telemetry-stat-value");
+  await page.waitForSelector("#survival-chart svg path");
+  trackingInitial = false;
+
+  // Exclude background idle-prefetched repos-index.json from initial #global blocking payload
+  let blockingBytes = 0;
+  for (const [url, bytes] of initialDataBytes.entries()) {
+    if (!url.endsWith("/repos-index.json")) {
+      blockingBytes += bytes;
+    }
+    console.log(`Initial data: ${url.split("/").pop()} = ${bytes.toLocaleString()} B`);
+  }
+  console.log(`#global blocking data total: ${blockingBytes.toLocaleString()} B`);
+  assert.ok(blockingBytes < 120 * 1024, `Expected <120 KB blocking data, got ${blockingBytes}`);
+  await assertCleanSvgGeometry(page, "global:survival:category");
+
+  // Exercise all Survival toggles
+  for (const grp of ["era", "language", "bulk", "category"]) {
+    await page.click(`#survival-group-toggle button[data-group="${grp}"]`);
+    await page.waitForSelector("#survival-chart svg path");
+    await assertCleanSvgGeometry(page, `global:survival:${grp}`);
+  }
+
+  // Exercise Ecosystems & Migrations + all 4 eco tabs
+  await page.click(`.obs-subtab[data-tab="ecosystems"]`);
+  await page.waitForSelector("#lang-shifts-chart svg rect");
+  await assertCleanSvgGeometry(page, "global:ecosystems");
+  for (const eco of ["js", "rust", "go", "python"]) {
+    await page.click(`#migration-eco-tabs button[data-eco="${eco}"]`);
+    await page.waitForSelector("#migrations-chart svg path");
+    await assertCleanSvgGeometry(page, `global:migrations:${eco}`);
+  }
+
+  // Exercise AI & Bot Telemetry
+  await page.click(`.obs-subtab[data-tab="ai"]`);
+  await page.waitForSelector("#ai-agents-chart svg rect");
+  await assertCleanSvgGeometry(page, "global:ai");
+
+  // Exercise Retention by Size
+  await page.click(`.obs-subtab[data-tab="retention"]`);
+  await page.waitForSelector("#retention-slope-chart svg line");
+  await assertCleanSvgGeometry(page, "global:retention");
+
+  // 2. #explore + <16ms filter/scatter check
+  await page.click(`.obs-pill[data-route="explore"]`);
+  await page.waitForSelector("#exp-tbody tr");
+  await page.click("#exp-map-toggle");
+  await page.waitForSelector("#exp-scatter-chart svg circle");
+  await assertCleanSvgGeometry(page, "explore:scatter");
+
+  const timings = [];
+  await page.fill("#exp-search", "react");
+  timings.push(await page.evaluate(() => window.__exploreLastUpdateMs));
+  await page.selectOption("#exp-lang", "TypeScript");
+  timings.push(await page.evaluate(() => window.__exploreLastUpdateMs));
+  await page.selectOption("#exp-lang", "");
+  await page.fill("#exp-search", "");
+  timings.push(await page.evaluate(() => window.__exploreLastUpdateMs));
+
+  const maxExploreMs = Math.max(...timings);
+  console.log(`#explore update timings (ms): ${timings.join(", ")} (max ${maxExploreMs} ms)`);
+  assert.ok(maxExploreMs < 16, `Expected #explore update <16 ms, got ${maxExploreMs} ms`);
+
+  await page.click(`th[data-sort="latest_source_lines"]`);
+  await page.click("#exp-next");
+  await assertCleanSvgGeometry(page, "explore:filtered");
+
+  // 3. #methodology + H1-H6 drawers
+  await page.click(`.obs-pill[data-route="methodology"]`);
+  await page.waitForSelector("#hyp-scorecard-chart svg rect");
+  const barCount = await page.locator("#hyp-scorecard-chart svg rect").count();
+  assert.equal(barCount, 6, `Expected 6 H1-H6 bars, got ${barCount}`);
+  await assertCleanSvgGeometry(page, "methodology");
+
+  for (let i = 1; i <= 6; i++) {
+    await page.click(`#hyp-drawer-H${i} summary`);
+    const isOpen = await page.locator(`#hyp-drawer-H${i}`).evaluate((el) => el.open);
+    assert.equal(isOpen, true, `Expected H${i} drawer to open`);
+  }
+
+  // 4. Cmd/Ctrl+K jump -> #repo/0xAX__linux-insides
+  await page.keyboard.press("Control+k");
+  await page.waitForSelector("#repo-jump-modal:not(.hidden)");
+  await page.fill("#cmdk-input", "0xAX/linux-insides");
+  await page.waitForSelector("#cmdk-results .cmdk-item");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector("#screen-repo:not(.hidden)");
+  await page.waitForSelector("#main-chart path");
+  await assertCleanSvgGeometry(page, "repo:0xAX__linux-insides");
+
+  assert.equal(consoleErrors.length, 0, `Console errors: ${consoleErrors.join(" | ")}`);
+  assert.equal(pageErrors.length, 0, `Page errors: ${pageErrors.join(" | ")}`);
+  assert.equal(httpErrors.length, 0, `HTTP errors: ${httpErrors.join(" | ")}`);
+
+  console.log("ALL OBSERVATORY INVARIANTS PASSED (0 console/page/HTTP/SVG errors).");
+} finally {
+  await browser.close();
+}

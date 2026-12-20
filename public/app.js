@@ -3,9 +3,10 @@
  */
 
 import {
-  fetchObservatoryIndex,
+  fetchGlobalSummary,
   fetchObservatoryRepo,
   fetchObservatoryTelemetry,
+  fetchReposIndex,
   processSnapshots,
 } from "./api.js";
 import { ChartRenderer } from "./chart.js";
@@ -96,6 +97,17 @@ class TheseusObservatory {
     this.init();
   }
 
+  async ensureReposLoaded() {
+    if (this.repos.length) return this.repos;
+    const reposData = await fetchReposIndex();
+    this.repos = reposData.repos || [];
+    this.featuredRepos = [...this.repos]
+      .sort((a, b) => (b.stargazer_count || 0) - (a.stargazer_count || 0))
+      .slice(0, 6);
+    this.renderFeaturedSelectors();
+    return this.repos;
+  }
+
   async init() {
     this.setupModeToggle();
     this.setupScaleToggle();
@@ -103,25 +115,31 @@ class TheseusObservatory {
     attachLegendHandlers(this.legend);
 
     try {
-      const [indexData, telemetryData] = await Promise.all([
-        fetchObservatoryIndex(),
+      const [summaryData, telemetryData] = await Promise.all([
+        fetchGlobalSummary(),
         fetchObservatoryTelemetry(),
       ]);
-      this.indexData = indexData;
+      this.indexData = summaryData;
       this.telemetryData = telemetryData;
-      this.repos = indexData.repos || [];
-      this.featuredRepos = [...this.repos]
-        .sort((a, b) => (b.stargazer_count || 0) - (a.stargazer_count || 0))
-        .slice(0, 6);
 
+      const totalRepos = summaryData.corpus_summary?.total_repos || 1846;
       const badge = document.getElementById("obs-dataset-badge");
       if (badge) {
-        badge.textContent = `${indexData.quarter || "2026_Q4"} · ${this.repos.length.toLocaleString()} Repos`;
+        badge.textContent = `${summaryData.quarter || "2026_Q4"} · ${totalRepos.toLocaleString()} Repos`;
       }
 
-      this.renderFeaturedSelectors();
       window.addEventListener("hashchange", () => this.handleRoute());
-      this.handleRoute();
+      await this.handleRoute();
+
+      // Prefetch repos-index.json in background when browser is idle
+      const prefetch = () => {
+        this.ensureReposLoaded().catch(() => {});
+      };
+      if ("requestIdleCallback" in window) {
+        window.requestIdleCallback(prefetch, { timeout: 2000 });
+      } else {
+        setTimeout(prefetch, 1000);
+      }
     } catch (err) {
       console.error(err);
       const globalRoot = document.getElementById("global-root");
@@ -141,7 +159,7 @@ class TheseusObservatory {
     if (raw === "repo") {
       return {
         screen: "repo",
-        slug: this.currentSlug || this.featuredRepos[0]?.slug || this.repos[0]?.slug,
+        slug: this.currentSlug || this.featuredRepos[0]?.slug || this.repos[0]?.slug || "0xAX__linux-insides",
       };
     }
     if (raw === "explore" || raw === "methodology" || raw === "global") {
@@ -150,7 +168,7 @@ class TheseusObservatory {
     return { screen: "global", slug: null };
   }
 
-  handleRoute() {
+  async handleRoute() {
     const { screen, slug } = this.parseRoute();
 
     Object.entries(this.screens).forEach(([key, el]) => {
@@ -170,10 +188,11 @@ class TheseusObservatory {
         this.telemetryData
       );
       this.renderedScreens.global = true;
-    } else if (screen === "explore" && !this.renderedScreens.explore && this.indexData) {
+    } else if (screen === "explore" && !this.renderedScreens.explore) {
+      await this.ensureReposLoaded();
       renderCorpusExplorer(
         document.getElementById("explore-root"),
-        this.indexData,
+        { ...this.indexData, repos: this.repos },
         (selectedSlug) => {
           window.location.hash = `#repo/${selectedSlug}`;
         }
@@ -186,6 +205,7 @@ class TheseusObservatory {
       );
       this.renderedScreens.methodology = true;
     } else if (screen === "repo" && slug) {
+      this.ensureReposLoaded().catch(() => {});
       this.loadRepo(slug);
     }
 
@@ -335,9 +355,13 @@ class TheseusObservatory {
     let activeIdx = 0;
     let matches = [];
 
-    const open = () => {
+    const open = async () => {
       modal.classList.remove("hidden");
       input.value = "";
+      if (!this.repos.length) {
+        results.innerHTML = `<li class="cmdk-empty">Loading repositories…</li>`;
+        await this.ensureReposLoaded().catch(() => {});
+      }
       renderList("");
       setTimeout(() => input.focus(), 10);
     };
