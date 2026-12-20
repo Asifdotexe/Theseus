@@ -448,3 +448,350 @@ export function attachRubberSegment(container) {
   requestAnimationFrame(() => sync(false));
   return { sync };
 }
+
+/**
+ * Progressively enhance a native <select> with a tactile Glide Select menu.
+ * Keeps the underlying <select> synced so native value & change listeners work.
+ *
+ * @param {HTMLSelectElement|null} selectEl
+ */
+export function enhanceGlideSelect(selectEl) {
+  if (!selectEl || selectEl.dataset.glideEnhanced) return null;
+  selectEl.dataset.glideEnhanced = "true";
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "glide-select";
+  selectEl.parentNode.insertBefore(wrapper, selectEl);
+  selectEl.classList.add("visually-hidden");
+  selectEl.tabIndex = -1;
+  wrapper.appendChild(selectEl);
+
+  const trigger = document.createElement("button");
+  trigger.type = "button";
+  trigger.className = "glide-trigger";
+  trigger.setAttribute("aria-haspopup", "listbox");
+  trigger.setAttribute("aria-expanded", "false");
+  if (selectEl.getAttribute("aria-label")) {
+    trigger.setAttribute("aria-label", selectEl.getAttribute("aria-label"));
+  }
+
+  const labelSpan = document.createElement("span");
+  labelSpan.className = "glide-trigger-label";
+  const caret = document.createElement("span");
+  caret.className = "glide-caret";
+  caret.setAttribute("aria-hidden", "true");
+  caret.textContent = "▾";
+  trigger.append(labelSpan, caret);
+  wrapper.appendChild(trigger);
+
+  const menu = document.createElement("ul");
+  menu.className = "glide-menu hidden";
+  menu.setAttribute("role", "listbox");
+  const indicator = document.createElement("span");
+  indicator.className = "glide-indicator";
+  indicator.setAttribute("aria-hidden", "true");
+  menu.appendChild(indicator);
+
+  const optionEls = Array.from(selectEl.options).map((opt) => {
+    const li = document.createElement("li");
+    li.className = "glide-option";
+    li.setAttribute("role", "option");
+    li.dataset.value = opt.value;
+    li.textContent = opt.textContent;
+    li.tabIndex = -1;
+    menu.appendChild(li);
+    return li;
+  });
+  wrapper.appendChild(menu);
+
+  let focusIdx = Math.max(0, selectEl.selectedIndex);
+
+  const glideTo = (li, animate = true) => {
+    if (!li) return;
+    if (!animate) indicator.style.transition = "none";
+    indicator.style.height = `${li.offsetHeight}px`;
+    indicator.style.transform = `translate3d(0, ${li.offsetTop}px, 0)`;
+    if (!animate) {
+      void indicator.offsetHeight;
+      indicator.style.transition = "";
+    }
+  };
+
+  const syncFromSelect = () => {
+    const idx = Math.max(0, selectEl.selectedIndex);
+    focusIdx = idx;
+    labelSpan.textContent = selectEl.options[idx]?.textContent || "";
+    optionEls.forEach((li, i) => {
+      const sel = i === idx;
+      li.classList.toggle("active", sel);
+      li.setAttribute("aria-selected", String(sel));
+    });
+  };
+
+  const open = () => {
+    menu.classList.remove("hidden");
+    trigger.setAttribute("aria-expanded", "true");
+    focusIdx = Math.max(0, selectEl.selectedIndex);
+    requestAnimationFrame(() => {
+      const active = optionEls[focusIdx];
+      glideTo(active, false);
+      active?.scrollIntoView({ block: "nearest" });
+    });
+  };
+
+  const close = (restoreFocus = false) => {
+    if (menu.classList.contains("hidden")) return;
+    menu.classList.add("hidden");
+    trigger.setAttribute("aria-expanded", "false");
+    if (restoreFocus) trigger.focus();
+  };
+
+  const commit = (idx) => {
+    const li = optionEls[idx];
+    if (!li) return;
+    selectEl.value = li.dataset.value;
+    syncFromSelect();
+    selectEl.dispatchEvent(new Event("change", { bubbles: true }));
+    close(true);
+  };
+
+  trigger.addEventListener("click", () => {
+    if (menu.classList.contains("hidden")) open();
+    else close(true);
+  });
+
+  trigger.addEventListener("keydown", (e) => {
+    if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) {
+      e.preventDefault();
+      if (menu.classList.contains("hidden")) open();
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        focusIdx = (focusIdx + (e.key === "ArrowDown" ? 1 : -1) + optionEls.length) % optionEls.length;
+        glideTo(optionEls[focusIdx], true);
+        optionEls[focusIdx]?.scrollIntoView({ block: "nearest" });
+      } else if (e.key === "Enter") {
+        commit(focusIdx);
+      }
+    } else if (e.key === "Escape") {
+      close(true);
+    }
+  });
+
+  menu.addEventListener("mousemove", (e) => {
+    const li = e.target.closest(".glide-option");
+    if (!li) return;
+    const idx = optionEls.indexOf(li);
+    if (idx >= 0) {
+      focusIdx = idx;
+      glideTo(li, true);
+    }
+  });
+
+  menu.addEventListener("mouseleave", () => {
+    glideTo(optionEls[Math.max(0, selectEl.selectedIndex)], true);
+  });
+
+  menu.addEventListener("click", (e) => {
+    const li = e.target.closest(".glide-option");
+    if (!li) return;
+    const idx = optionEls.indexOf(li);
+    if (idx >= 0) commit(idx);
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!wrapper.contains(e.target)) close(false);
+  });
+
+  selectEl.addEventListener("change", syncFromSelect);
+  syncFromSelect();
+  return { wrapper, trigger, menu };
+}
+
+/**
+ * Vanilla port of ReactBits <SourceStack /> in Museum Limestone & Iron-Gall Ink.
+ * Persistent DOM marks + staggered spring choreography + popLayout dual-slide crossfade.
+ */
+export function initSourceStack(container, sources, label = "Sources") {
+  if (!container || !sources?.length) return null;
+  let open = false;
+  let index = 0;
+  const count = sources.length;
+  const limit = Math.min(3, count);
+  const size = 24;
+  const overlap = 8;
+  const step = size - Math.min(size * 0.6, Math.max(0, overlap));
+  const closedMarksW = size + step * (limit - 1);
+  const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  const safeHref = (u) => (/^(?:https?:\/\/|\/(?!\/)|#|\.\.?\/)/i.test(String(u || "").trim()) ? u : "#");
+
+  container.innerHTML = `
+    <aside class="source-stack" data-open="false" aria-label="Source Material" style="--ss-size:${size}px;--ss-radius:20px;--ss-closed-w:${closedMarksW}px">
+      <div class="source-stack__panel">
+        <div class="source-stack__bar">
+          <button type="button" class="source-stack__tap source-stack__toggle" aria-expanded="false" aria-controls="source-stack-clip" aria-label="${count} ${label}">
+            <span class="source-stack__label" aria-hidden="true">${count} ${label}</span>
+            <span class="source-stack__collapse" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+          </button>
+          <div class="source-stack__marks" role="group" aria-label="Sources"></div>
+          <div class="source-stack__navigation" aria-hidden="true">
+            <button type="button" class="source-stack__tap source-stack__arrow" data-nav="-1" aria-label="Previous source" tabindex="-1">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <button type="button" class="source-stack__tap source-stack__arrow" data-nav="1" aria-label="Next source" tabindex="-1">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="source-stack-clip" class="source-stack__clip" aria-hidden="true">
+          <div class="source-stack__body">
+            <div class="source-stack__page">
+              <a class="source-stack__card" href="${safeHref(sources[0].href)}" target="_blank" rel="noopener noreferrer" aria-live="polite" tabindex="-1"></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>`;
+
+  const root = container.querySelector(".source-stack");
+  const marksEl = root.querySelector(".source-stack__marks");
+  const toggleBtn = root.querySelector(".source-stack__toggle");
+  const navEl = root.querySelector(".source-stack__navigation");
+  const navBtns = [...navEl.querySelectorAll(".source-stack__arrow")];
+  const clipEl = root.querySelector(".source-stack__clip");
+  const cardEl = root.querySelector(".source-stack__card");
+
+  // Create persistent mark buttons once so CSS transforms/scales/opacity always interpolate
+  const markBtns = sources.map((src, n) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "source-stack__tap source-stack__mark";
+    btn.dataset.source = String(n);
+    btn.setAttribute("aria-label", `${src.publisher}: ${src.title}`);
+    btn.innerHTML = `<span class="source-stack__icon" style="background:${src.color}" aria-hidden="true">${src.icon}</span><span class="source-stack__active" aria-hidden="true"></span>`;
+    marksEl.appendChild(btn);
+    return btn;
+  });
+
+  const makeSlide = (n) => {
+    const src = sources[n];
+    const slide = document.createElement("span");
+    slide.className = "source-stack__slide";
+    slide.innerHTML = `
+      <span class="source-stack__meta">
+        <span class="source-stack__publisher"></span>
+        <span class="source-stack__counter"></span>
+      </span>
+      <span class="source-stack__headline">
+        <span class="source-stack__title"></span>
+        <span class="source-stack__external" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+        </span>
+      </span>
+      <span class="source-stack__excerpt"></span>`;
+    slide.querySelector(".source-stack__publisher").textContent = src.publisher;
+    slide.querySelector(".source-stack__counter").textContent = `${n + 1} / ${count}`;
+    slide.querySelector(".source-stack__title").textContent = src.title;
+    slide.querySelector(".source-stack__excerpt").textContent = src.excerpt;
+    return slide;
+  };
+
+  const syncMarks = () => {
+    const first = Math.max(0, Math.min(index - 1, count - limit));
+    const last = first + limit - 1;
+    markBtns.forEach((btn, n) => {
+      const slot = n - first;
+      const inWindow = slot >= 0 && slot < limit;
+      const chosen = n === index;
+      const clampedSlot = Math.max(0, Math.min(slot, limit - 1));
+      const x = clampedSlot * (open ? size + 8 : step);
+      const scale = !inWindow ? 0.72 : open && !chosen ? 0.9 : 1;
+      const opacity = !inWindow ? 0 : open && !chosen ? 0.65 : 1;
+      btn.style.transform = `translateX(${x}px) scale(${scale})`;
+      btn.style.opacity = String(opacity);
+      btn.style.zIndex = String(inWindow ? limit - clampedSlot : 0);
+      btn.style.pointerEvents = open && inWindow ? "auto" : "none";
+      btn.classList.toggle("is-active", chosen);
+      btn.setAttribute("aria-pressed", String(chosen));
+      btn.setAttribute("aria-hidden", String(!open || !inWindow));
+      btn.tabIndex = open && chosen ? 0 : -1;
+    });
+  };
+
+  const syncCard = (dir = 0) => {
+    cardEl.href = safeHref(sources[index].href);
+    const incoming = makeSlide(index);
+    const prevSlides = [...cardEl.querySelectorAll(".source-stack__slide")];
+    if (dir === 0 || reduced() || !incoming.animate || !prevSlides.length) {
+      cardEl.replaceChildren(incoming);
+      return;
+    }
+    prevSlides.forEach((old) => {
+      old.style.pointerEvents = "none";
+      const anim = old.animate(
+        [{ opacity: 1, transform: "translateX(0)" }, { opacity: 0, transform: `translateX(${-dir * 22}px)` }],
+        { duration: 125, easing: "ease-out", fill: "forwards" }
+      );
+      anim.onfinish = () => old.remove();
+    });
+    cardEl.appendChild(incoming);
+    incoming.animate(
+      [{ opacity: 0, transform: `translateX(${dir * 26}px)` }, { opacity: 1, transform: "translateX(0)" }],
+      { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "both" }
+    );
+  };
+
+  const setOpen = (next) => {
+    open = Boolean(next);
+    root.dataset.open = String(open);
+    toggleBtn.setAttribute("aria-expanded", String(open));
+    toggleBtn.setAttribute("aria-label", open ? "Collapse sources" : `${count} ${label}`);
+    clipEl.setAttribute("aria-hidden", String(!open));
+    navEl.setAttribute("aria-hidden", String(!open || count === 1));
+    cardEl.tabIndex = open ? 0 : -1;
+    navBtns.forEach((b) => { b.tabIndex = open && count > 1 ? 0 : -1; });
+    syncMarks();
+  };
+
+  const select = (next, dir = 1, focusMark = false) => {
+    const target = (count + next) % count;
+    if (target === index) return;
+    index = target;
+    syncMarks();
+    syncCard(dir);
+    if (focusMark) markBtns[target]?.focus({ preventScroll: true });
+  };
+
+  toggleBtn.addEventListener("click", () => setOpen(!open));
+  marksEl.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-source]");
+    if (!btn) return;
+    if (!open) { setOpen(true); return; }
+    const n = Number(btn.dataset.source);
+    select(n, Math.sign(n - index) || 1);
+  });
+  navEl.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-nav]");
+    if (btn) select(index + Number(btn.dataset.nav), Number(btn.dataset.nav));
+  });
+  root.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && open) {
+      e.preventDefault();
+      setOpen(false);
+      toggleBtn.focus();
+      return;
+    }
+    if (!open || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    const dir = e.key === "ArrowRight" || e.key === "End" ? 1 : -1;
+    const next = e.key === "Home" ? 0 : e.key === "End" ? count - 1 : index + dir;
+    select(next, dir, e.target.hasAttribute("data-source"));
+  });
+  document.addEventListener("pointerdown", (e) => {
+    if (open && !root.contains(e.target)) setOpen(false);
+  });
+
+  syncMarks();
+  syncCard(0);
+  return { setOpen, select };
+}

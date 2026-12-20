@@ -347,6 +347,45 @@ export class ChartRenderer {
       .attr("y2", ih)
       .attr("stroke", "rgba(158, 59, 36, 0.75)")
       .attr("stroke-width", 1.2);
+
+    // Bidirectional Activity Ribbon scrub + proximity highlight on #activity-strip
+    const bisect = d3.bisector((d) => d.date).left;
+    const self = this;
+    const actBars = g.selectAll(".act-bar");
+
+    const highlightStripIdx = (idx) => {
+      actBars.attr("fill", (_d, i) => {
+        const dist = Math.abs(i - idx);
+        return dist === 0 ? "#9e3b24" : dist <= 3 ? "#7d5628" : "rgba(26, 22, 18, 0.25)";
+      });
+    };
+
+    svg
+      .attr("tabindex", "0")
+      .attr("role", "slider")
+      .attr("aria-label", "Monthly commit activity ribbon")
+      .on("mousemove.strip", function (event) {
+        const [mouseX] = d3.pointer(event, g.node());
+        if (mouseX < 0 || mouseX > chartWidth) return;
+        const date = xScale.invert(mouseX);
+        const idx = bisect(points, date, 1);
+        const d0 = points[idx - 1];
+        const d1 = points[idx];
+        if (!d0 && !d1) return;
+        const chosenIdx = !d0 ? idx : !d1 ? idx - 1 : date - d0.date > d1.date - date ? idx : idx - 1;
+        const d = points[chosenIdx];
+        const snappedX = xScale(d.date);
+        self.stripScrubber.attr("x1", snappedX).attr("x2", snappedX).classed("hidden", false);
+        if (self.scrubber) self.scrubber.attr("x1", snappedX).attr("x2", snappedX).classed("hidden", false);
+        highlightStripIdx(chosenIdx);
+        if (self.onHover) self.onHover(d, snappedX + self.margin.left, null, chosenIdx);
+      })
+      .on("mouseleave.strip", () => {
+        actBars.attr("fill", "rgba(26, 22, 18, 0.25)");
+        self.stripScrubber.classed("hidden", true);
+        if (self.scrubber) self.scrubber.classed("hidden", true);
+        if (self.onLeave) self.onLeave();
+      });
   }
 
   setupInteractivity(g, width, height, xScale) {

@@ -181,22 +181,41 @@ export function renderGlobalObservatory(root, indexData, telemetryData) {
   `;
 
   // Render focal Paradox in Planks visual
-  const curve = overall.curve || [];
-  let selectedMonths = 12;
-  const drawParadox = () => {
-    renderParadoxVisual(root.querySelector("#paradox-bar"), curve, selectedMonths);
-  };
+  const curve = (overall.curve || []).filter((d) => d.age_months <= 120);
+  const paradoxStage = root.querySelector("#paradox-bar");
   const horizonGroup = root.querySelector("#paradox-horizon-toggle");
-  attachRubberSegment(horizonGroup);
+  const horizonRubber = attachRubberSegment(horizonGroup);
+
+  const findNearestIdx = (months) => {
+    let bestIdx = 0;
+    let bestDiff = Infinity;
+    curve.forEach((d, i) => {
+      const diff = Math.abs(d.age_months - months);
+      if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
+    });
+    return bestIdx;
+  };
+
+  const syncHorizonTab = (months) => {
+    horizonGroup.querySelectorAll(".horizon-btn").forEach((b) => {
+      b.classList.toggle("active", parseInt(b.dataset.months, 10) === months);
+    });
+    horizonRubber?.sync(true);
+  };
+
+  const initIdx = findNearestIdx(12);
   horizonGroup.addEventListener("click", (e) => {
     const btn = e.target.closest(".horizon-btn");
     if (!btn) return;
-    root.querySelectorAll("#paradox-horizon-toggle .horizon-btn").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    selectedMonths = parseInt(btn.dataset.months, 10);
-    drawParadox();
+    const months = parseInt(btn.dataset.months, 10);
+    const idx = findNearestIdx(months);
+    if (curve[idx]) {
+      updateTriremeSplit(paradoxStage, curve[idx]);
+      syncHorizonTab(months);
+    }
   });
-  drawParadox();
+
+  if (curve[initIdx]) updateTriremeSplit(paradoxStage, curve[initIdx]);
 
   // Lazy-render each drilldown only when opened
   const rendered = new Set();
@@ -217,12 +236,8 @@ export function renderGlobalObservatory(root, indexData, telemetryData) {
 }
 
 /* ---------------- FOCAL VISUAL: SHIP ENGRAVING AS LIVE PLANK SPLIT ---------------- */
-function renderParadoxVisual(container, curve, targetMonths) {
-  if (!curve.length) return;
-
-  const pt = curve.reduce((best, d) =>
-    Math.abs(d.age_months - targetMonths) < Math.abs(best.age_months - targetMonths) ? d : best
-  );
+function updateTriremeSplit(container, pt) {
+  if (!container || !pt) return;
   const originalPct = Math.max(0, Math.min(100, pt.survival * 100));
   const replacedPct = 100 - originalPct;
 

@@ -2,6 +2,8 @@
  * explore.js - Corpus Explorer (#explore) filterable directory & scatter map.
  */
 
+import { enhanceGlideSelect } from "./ui.js";
+
 const PAGE_SIZE = 50;
 
 function getSizeTier(lines) {
@@ -119,6 +121,7 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
   const eraEl = root.querySelector("#exp-era");
   const sizeEl = root.querySelector("#exp-size");
   const statusEl = root.querySelector("#exp-status");
+  [langEl, eraEl, sizeEl, statusEl].forEach((el) => enhanceGlideSelect(el));
   const mapToggle = root.querySelector("#exp-map-toggle");
   const mapCard = root.querySelector("#exp-scatter-card");
   const tbody = root.querySelector("#exp-tbody");

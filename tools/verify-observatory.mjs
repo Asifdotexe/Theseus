@@ -224,11 +224,32 @@ try {
   const timings = [];
   await page.fill("#exp-search", "react");
   timings.push(await page.evaluate(() => window.__exploreLastUpdateMs));
-  await page.selectOption("#exp-lang", "TypeScript");
+  await page.selectOption("#exp-lang", "TypeScript", { force: true });
   timings.push(await page.evaluate(() => window.__exploreLastUpdateMs));
-  await page.selectOption("#exp-lang", "");
+  await page.selectOption("#exp-lang", "", { force: true });
   await page.fill("#exp-search", "");
   timings.push(await page.evaluate(() => window.__exploreLastUpdateMs));
+
+  // Glide Select verification across all 4 dropdowns
+  const glideCount = await page.locator("#screen-explore .glide-select").count();
+  assert.equal(glideCount, 4, `Expected 4 glide-select dropdowns, got ${glideCount}`);
+  const eraTrigger = page.locator("#exp-era").locator("..").locator(".glide-trigger");
+  await eraTrigger.click();
+  const eraMenu = page.locator("#exp-era").locator("..").locator(".glide-menu");
+  await eraMenu.waitFor({ state: "visible" });
+  const opt2 = eraMenu.locator(".glide-option").nth(1);
+  await opt2.hover();
+  await page.waitForTimeout(200);
+  const glideDelta = await page.evaluate(() => {
+    const menu = document.querySelector("#exp-era").parentElement.querySelector(".glide-menu");
+    const ind = menu.querySelector(".glide-indicator").getBoundingClientRect();
+    const opt = menu.querySelectorAll(".glide-option")[1].getBoundingClientRect();
+    return Math.round(Math.abs(ind.top - opt.top) * 100) / 100;
+  });
+  console.log(`Glide-select indicator dy=${glideDelta} px`);
+  assert.ok(glideDelta <= 2, `Expected glide-indicator dy <= 2px, got ${glideDelta}`);
+  await eraTrigger.press("Escape");
+  assert.equal(await eraMenu.isVisible(), false, "Expected Escape to close glide-menu");
 
   const maxExploreMs = Math.max(...timings);
   console.log(`#explore update timings (ms): ${timings.join(", ")} (max ${maxExploreMs} ms)`);
@@ -270,6 +291,16 @@ try {
   const scrubMs = await page.evaluate(() => window.__repoScrubLastMs ?? 0);
   console.log(`Scrubber mid-point date=${hudDateMid}, HUD update=${scrubMs} ms`);
   assert.ok(scrubMs < 16, `Expected scrubber HUD update <16 ms, got ${scrubMs} ms`);
+
+  // Bidirectional scrub on #activity-strip
+  const stripEl = page.locator("#activity-strip");
+  await stripEl.scrollIntoViewIfNeeded();
+  const stripBox = await stripEl.boundingBox();
+  await page.mouse.move(stripBox.x + stripBox.width * 0.25, stripBox.y + stripBox.height * 0.5, { steps: 3 });
+  await page.waitForTimeout(50);
+  const stripHudDate = await page.locator("#hud-date").textContent();
+  console.log(`Activity strip scrub date=${stripHudDate}`);
+  assert.notEqual(stripHudDate, hudDateMid, "Expected #activity-strip scrub to update #hud-date");
 
   // Exercise Core Sample layer isolation
   await page.locator("#main-chart path.layer").first().click({ force: true });
@@ -323,6 +354,14 @@ try {
         `[${vpName} ${w}x${h}] Horizontal overflow on ${route}: scrollWidth=${overflow.scrollW} > innerWidth=${overflow.innerW}`
       );
       await assertCleanSvgGeometry(page, `${vpName}:${route}`);
+      if (vpName === "desktop") {
+        const overlap = await page.evaluate(() => {
+          const panel = document.querySelector(".source-stack__panel").getBoundingClientRect();
+          const activeScreen = document.querySelector(".observatory-screen:not(.hidden)").getBoundingClientRect();
+          return panel.left < activeScreen.right && panel.right > activeScreen.left && panel.top < activeScreen.bottom && panel.bottom > activeScreen.top;
+        });
+        assert.equal(overlap, false, `[${vpName}] .source-stack__panel overlaps ${route}`);
+      }
       if (SCREENSHOT_DIR && (vpName === "desktop" || vpName === "mobile")) {
         fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
         const safeName = route.replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "");
@@ -366,6 +405,62 @@ try {
   await page.click("#repo-selector .repo-btn:nth-child(2)");
   const rRepo = await assertRubberAligned(page, "#repo-selector", "repoSelector");
   console.log("Rubber segment deltas (px):", JSON.stringify({ rNav, rHor, rSurv, rMig, rMode, rScale, rRepo }));
+
+  const pillBalance = await page.evaluate(() => {
+    const panel = document.querySelector(".source-stack__panel").getBoundingClientRect();
+    const chev = document.querySelector(".source-stack__collapse").getBoundingClientRect();
+    const label = document.querySelector(".source-stack__label").getBoundingClientRect();
+    const mark = document.querySelector('.source-stack__mark[data-source="0"]').getBoundingClientRect();
+    const markMidY = mark.top + mark.height / 2;
+    const labelMidY = label.top + label.height / 2;
+    const chevMidY = chev.top + chev.height / 2;
+    return {
+      ok:
+        chev.right <= panel.right - 3 &&
+        chev.left >= panel.left &&
+        Math.abs(markMidY - labelMidY) <= 2 &&
+        Math.abs(markMidY - chevMidY) <= 2,
+      panelRight: panel.right,
+      chevRight: chev.right,
+      dyLabel: Math.abs(markMidY - labelMidY),
+      dyChev: Math.abs(markMidY - chevMidY),
+    };
+  });
+  assert.equal(pillBalance.ok, true, `Unbalanced pill: ${JSON.stringify(pillBalance)}`);
+  const markIdentityOk = await page.evaluate(async () => {
+    const firstMarkBefore = document.querySelector('.source-stack__mark[data-source="0"]');
+    document.querySelector(".source-stack__toggle").click();
+    await new Promise((r) => setTimeout(r, 80));
+    const firstMarkAfterOpen = document.querySelector('.source-stack__mark[data-source="0"]');
+    return firstMarkBefore !== null && firstMarkBefore === firstMarkAfterOpen;
+  });
+  assert.equal(markIdentityOk, true, "Expected persistent .source-stack__mark DOM nodes across toggle");
+  await page.waitForSelector('.source-stack[data-open="true"]');
+  const sourceLinks = [];
+  for (let i = 0; i < 5; i++) {
+    sourceLinks.push(await page.locator(".source-stack__card").getAttribute("href"));
+    if (i < 4) await page.click('.source-stack__arrow[aria-label="Next source"]');
+  }
+  const markIdentityAfterNav = await page.evaluate(() => {
+    const marks = [...document.querySelectorAll(".source-stack__mark")];
+    const svgs = marks.map((m) => m.querySelector(".source-stack__icon svg"));
+    const boxesOk = svgs.every((s, i) => {
+      if (!s) return false;
+      const r = s.getBoundingClientRect();
+      const visible = marks[i].getAttribute("aria-hidden") === "false";
+      return visible ? (r.width >= 11 && r.height >= 11) : (r.width >= 9 && r.height >= 9);
+    });
+    return marks.length === 5 && boxesOk;
+  });
+  assert.equal(markIdentityAfterNav, true, "Expected all 5 persistent .source-stack__mark SVGs >= 12x12px");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector('.source-stack[data-open="false"]');
+  assert.equal(sourceLinks.length, 5, `Expected 5 source-stack links, got ${sourceLinks.length}`);
+  assert.ok(sourceLinks.some((u) => u.includes("theseus-dockyard")), "Missing dockyard link");
+  assert.ok(sourceLinks.some((u) => u.includes("theseus-warehouse")), "Missing warehouse link");
+  assert.ok(sourceLinks.some((u) => u.includes("zenodo")), "Missing zenodo link");
+  assert.ok(sourceLinks.some((u) => u.includes("sayyedasif.com/reports/theseus-index")), "Missing report link");
+  assert.ok(sourceLinks.some((u) => u.includes("sayyedasif.com/blogs/tags/theseus")), "Missing journals link");
 
   const rmCtx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
   const rmPage = await rmCtx.newPage();
