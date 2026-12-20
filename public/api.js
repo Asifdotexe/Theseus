@@ -1,52 +1,80 @@
 /**
- * api.js - Configuration and dataset fetching for Ship of Theseus.
+ * api.js - Observatory data fetching and snapshot normalization.
  */
 
+let indexCache = null;
+let telemetryCache = null;
+
 /**
- * Fetch the application manifest and global milestones.
- *
- * @returns {Promise<{manifest: Array<object>, globalMilestones: Array<object>}>}
+ * Fetch and cache the global observatory index (survival curves + repo directory).
+ * @returns {Promise<object>}
  */
-export async function fetchConfig() {
-  const response = await fetch("theseus.config.json");
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
-  const data = await response.json();
-  const manifest = data.repositories || (Array.isArray(data) ? data : [data]);
-  const globalMilestones = data.globalMilestones || [];
-  return { manifest, globalMilestones };
+export async function fetchObservatoryIndex() {
+  if (indexCache) return indexCache;
+  indexCache = fetch("data/observatory/index.json").then((res) => {
+    if (!res.ok) throw new Error(`HTTP ${res.status} loading index.json`);
+    return res.json();
+  });
+  return indexCache;
 }
 
 /**
- * Fetch snapshot graph and fossil data for a specific repository.
- *
- * @param {string} repoName
- * @param {AbortSignal} [signal]
- * @returns {Promise<{snapshots: Array<object>, fossils: object}>}
+ * Fetch and cache the global telemetry bundle (Wrapped metrics, migrations, AI/bot, H1-H6).
+ * @returns {Promise<object>}
  */
-export async function fetchRepoData(repoName, signal) {
-  const response = await fetch(`data/processed/${repoName}_graph.json`, { signal });
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
-  const rawData = await response.json();
+export async function fetchObservatoryTelemetry() {
+  if (telemetryCache) return telemetryCache;
+  telemetryCache = fetch("data/observatory/telemetry.json").then((res) => {
+    if (!res.ok) throw new Error(`HTTP ${res.status} loading telemetry.json`);
+    return res.json();
+  });
+  return telemetryCache;
+}
 
-  if (Array.isArray(rawData)) {
-    return {
-      snapshots: rawData,
-      fossils: {},
-    };
+/**
+ * Fetch per-repository timeline, strata, fossils, and dependencies.
+ *
+ * @param {string} slug - e.g. "0xAX__linux-insides"
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<object>}
+ */
+export async function fetchObservatoryRepo(slug, signal) {
+  const response = await fetch(`data/observatory/repos/${slug}.json`, { signal });
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status} loading repo ${slug}`);
+  }
+  const raw = await response.json();
+
+  // Normalize fossils array into { genesis, survivor } for current UI compatibility
+  // while keeping raw fossils array available as fossilsList.
+  const fossilsObj = {};
+  if (Array.isArray(raw.fossils)) {
+    for (const f of raw.fossils) {
+      if (f.fossil_type && !fossilsObj[f.fossil_type]) {
+        fossilsObj[f.fossil_type] = {
+          file: f.file_path,
+          line: f.line_number,
+          year: f.year,
+          commit: f.commit_sha,
+          category: f.file_category,
+        };
+      }
+    }
+  } else if (raw.fossils && typeof raw.fossils === "object") {
+    Object.assign(fossilsObj, raw.fossils);
   }
 
   return {
-    snapshots: rawData.snapshots || [],
-    fossils: rawData.fossils || {},
+    ...raw,
+    snapshots: raw.timeline || raw.snapshots || [],
+    fossils: fossilsObj,
+    fossilsList: Array.isArray(raw.fossils) ? raw.fossils : [],
   };
 }
 
 /**
- * Clean, sort, and structure snapshot records into D3 stack-ready points.
+ * Clean, sort, and structure snapshot/timeline records into D3 stack-ready points.
+ * Supports both `strata` (observatory schema) and `composition` (legacy schema).
  *
  * @param {Array<object>} rawSnapshots
  * @returns {{currentData: Array<object>, years: Array<string>, points: Array<object>}}
@@ -56,13 +84,11 @@ export function processSnapshots(rawSnapshots) {
     return { currentData: [], years: [], points: [] };
   }
 
-  // Validate snapshot dates, filter out invalid entries
   const currentData = rawSnapshots.filter((d) => {
     const ts = new Date(d.snapshot_date).getTime();
     return !isNaN(ts);
   });
 
-  // Sort snapshots chronologically
   currentData.sort(
     (a, b) =>
       new Date(a.snapshot_date).getTime() - new Date(b.snapshot_date).getTime()
@@ -70,25 +96,32 @@ export function processSnapshots(rawSnapshots) {
 
   const yearSet = new Set();
   currentData.forEach((d) => {
-    if (d.composition && typeof d.composition === "object") {
-      Object.keys(d.composition).forEach((y) => yearSet.add(y));
+    const strata = d.strata || d.composition;
+    if (strata && typeof strata === "object") {
+      Object.keys(strata).forEach((y) => yearSet.add(y));
     }
   });
   const years = Array.from(yearSet).sort();
 
-  // Convert to D3 stack-ready format
   const points = currentData.map((d) => {
-    const comp = d.composition || {};
-    const totalLines = Object.values(comp).reduce(
+    const strata = d.strata || d.composition || {};
+    const totalLines = Object.values(strata).reduce(
       (acc, val) => acc + (typeof val === "number" ? val : 0),
       0
     );
     const point = {
       date: new Date(d.snapshot_date),
-      total: totalLines,
+      snapshot_date: d.snapshot_date,
+      total: totalLines || d.total_lines || 0,
+      mean_age_years: d.mean_age_years ?? null,
+      commits_in_month: d.commits_in_month ?? 0,
+      ai_commits: d.ai_commits ?? 0,
+      bot_commits: d.bot_commits ?? 0,
+      unique_authors_in_month: d.unique_authors_in_month ?? 0,
+      is_bulk_event_suspected: Boolean(d.is_bulk_event_suspected),
     };
     years.forEach((year) => {
-      point[year] = comp[year] || 0;
+      point[year] = strata[year] || 0;
     });
     return point;
   });

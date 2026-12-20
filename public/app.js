@@ -1,40 +1,65 @@
 /**
- * Ship of Theseus - Code Visualizer
- * Core Entry Point (ES6 Module)
+ * Ship of Theseus - Observatory Entry Point & Hash Router (ES6 Module)
  */
 
-import { fetchConfig, fetchRepoData, processSnapshots } from "./api.js";
+import {
+  fetchObservatoryIndex,
+  fetchObservatoryRepo,
+  fetchObservatoryTelemetry,
+  processSnapshots,
+} from "./api.js";
 import { ChartRenderer } from "./chart.js";
+import { renderCorpusExplorer } from "./explore.js";
+import { renderGlobalObservatory } from "./global.js";
+import { renderMethodology } from "./methodology.js";
 import {
   attachLegendHandlers,
   hideError,
   renderFossils,
   renderLegend,
-  setupKeyboardShortcuts,
-  setupRepoRequest,
   showError,
   showLoading,
   TooltipManager,
   updateInsights,
 } from "./ui.js";
 
-class TheseusVisualizer {
+class TheseusObservatory {
   constructor() {
-    this.manifest = [];
-    this.globalMilestones = [];
+    this.indexData = null;
+    this.telemetryData = null;
+    this.repos = [];
+    this.featuredRepos = [];
+
     this.currentData = null;
-    this.currentRepo = null;
+    this.currentSlug = null;
     this.years = [];
     this.points = [];
     this.fossils = {};
+    this.vizMode = "chronological";
+    this.yScaleMode = "linear";
 
-    this.vizMode = "chronological"; // 'chronological' | 'identity'
-    this.yScaleMode = "linear"; // 'linear' | 'log'
+    this.renderedScreens = {
+      global: false,
+      explore: false,
+      methodology: false,
+    };
 
+    // Screen elements
+    this.screens = {
+      global: document.getElementById("screen-global"),
+      explore: document.getElementById("screen-explore"),
+      repo: document.getElementById("screen-repo"),
+      methodology: document.getElementById("screen-methodology"),
+    };
+
+    // Per-repo elements
     this.canvas = document.getElementById("main-chart");
     this.tooltipEl = document.getElementById("tooltip");
     this.legend = document.getElementById("chart-legend");
     this.repoSelector = document.getElementById("repo-selector");
+    this.repoTitle = document.getElementById("repo-title");
+    this.repoSubtitle = document.getElementById("repo-subtitle");
+    this.repoMetaBadge = document.getElementById("repo-meta-badge");
     this.repoDescription = document.getElementById("repo-description");
     this.vizToggle = document.getElementById("viz-mode-toggle");
     this.scaleToggle = document.getElementById("scale-toggle");
@@ -59,7 +84,7 @@ class TheseusVisualizer {
           x,
           y,
           this.years,
-          this.getCurrentMilestones(),
+          [],
           this.chartRenderer.margin
         );
       },
@@ -72,110 +97,127 @@ class TheseusVisualizer {
   }
 
   async init() {
+    this.setupModeToggle();
+    this.setupScaleToggle();
+    this.setupCommandPalette();
+    attachLegendHandlers(this.legend);
+
     try {
-      const { manifest, globalMilestones } = await fetchConfig();
-      this.manifest = manifest;
-      this.globalMilestones = globalMilestones;
+      const [indexData, telemetryData] = await Promise.all([
+        fetchObservatoryIndex(),
+        fetchObservatoryTelemetry(),
+      ]);
+      this.indexData = indexData;
+      this.telemetryData = telemetryData;
+      this.repos = indexData.repos || [];
+      this.featuredRepos = [...this.repos]
+        .sort((a, b) => (b.stargazer_count || 0) - (a.stargazer_count || 0))
+        .slice(0, 6);
 
-      this.renderSelectors();
-      this.setupModeToggle();
-      this.setupScaleToggle();
-
-      if (this.manifest.length > 0) {
-        this.loadRepo(this.manifest[0].name);
+      const badge = document.getElementById("obs-dataset-badge");
+      if (badge) {
+        badge.textContent = `${indexData.quarter || "2026_Q4"} · ${this.repos.length.toLocaleString()} Repos`;
       }
+
+      this.renderFeaturedSelectors();
+      window.addEventListener("hashchange", () => this.handleRoute());
+      this.handleRoute();
     } catch (err) {
-      showError(this.chartError, "Failed to load repository manifest: " + err.message);
+      console.error(err);
+      const globalRoot = document.getElementById("global-root");
+      if (globalRoot) {
+        globalRoot.innerHTML = `<div class="error-banner">Failed to load observatory data: ${err.message}</div>`;
+      }
     }
 
     window.addEventListener("resize", () => this.debouncedRender());
+  }
 
-    setupKeyboardShortcuts({
-      onSelectRepoIndex: (idx) => {
-        const btns = document.querySelectorAll(".repo-btn");
-        if (idx < btns.length) btns[idx].click();
-      },
-      onToggleMode: () => {
-        const active = document.querySelector(".mode-btn.active");
-        if (active) {
-          const next =
-            active.nextElementSibling || active.previousElementSibling;
-          if (next) next.click();
+  parseRoute() {
+    const raw = (window.location.hash || "#global").slice(1);
+    if (raw.startsWith("repo/")) {
+      return { screen: "repo", slug: raw.slice(5) };
+    }
+    if (raw === "repo") {
+      return {
+        screen: "repo",
+        slug: this.currentSlug || this.featuredRepos[0]?.slug || this.repos[0]?.slug,
+      };
+    }
+    if (raw === "explore" || raw === "methodology" || raw === "global") {
+      return { screen: raw, slug: null };
+    }
+    return { screen: "global", slug: null };
+  }
+
+  handleRoute() {
+    const { screen, slug } = this.parseRoute();
+
+    Object.entries(this.screens).forEach(([key, el]) => {
+      if (el) el.classList.toggle("hidden", key !== screen);
+    });
+
+    document.querySelectorAll(".obs-pill").forEach((pill) => {
+      const active = pill.dataset.route === screen;
+      pill.classList.toggle("active", active);
+      pill.setAttribute("aria-selected", active ? "true" : "false");
+    });
+
+    if (screen === "global" && !this.renderedScreens.global && this.indexData) {
+      renderGlobalObservatory(
+        document.getElementById("global-root"),
+        this.indexData,
+        this.telemetryData
+      );
+      this.renderedScreens.global = true;
+    } else if (screen === "explore" && !this.renderedScreens.explore && this.indexData) {
+      renderCorpusExplorer(
+        document.getElementById("explore-root"),
+        this.indexData,
+        (selectedSlug) => {
+          window.location.hash = `#repo/${selectedSlug}`;
         }
-      },
-      onToggleScale: () => {
-        const active = document.querySelector(".scale-btn.active");
-        if (active) {
-          const next =
-            active.nextElementSibling || active.previousElementSibling;
-          if (next) next.click();
-        }
-      },
-    });
+      );
+      this.renderedScreens.explore = true;
+    } else if (screen === "methodology" && !this.renderedScreens.methodology && this.telemetryData) {
+      renderMethodology(
+        document.getElementById("methodology-root"),
+        this.telemetryData
+      );
+      this.renderedScreens.methodology = true;
+    } else if (screen === "repo" && slug) {
+      this.loadRepo(slug);
+    }
 
-    setupRepoRequest();
-    attachLegendHandlers(this.legend);
+    window.scrollTo({ top: 0, behavior: "auto" });
   }
 
-  setupModeToggle() {
-    if (!this.vizToggle) return;
-    this.vizToggle.addEventListener("click", (e) => {
-      const btn = e.target.closest(".mode-btn");
-      if (!btn || btn.classList.contains("active")) return;
-
-      document
-        .querySelectorAll(".mode-btn")
-        .forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-
-      this.vizMode = btn.dataset.mode;
-      if (this.currentData) this.renderChart();
-    });
-  }
-
-  setupScaleToggle() {
-    if (!this.scaleToggle) return;
-    this.scaleToggle.addEventListener("click", (e) => {
-      const btn = e.target.closest(".scale-btn");
-      if (!btn || btn.classList.contains("active")) return;
-
-      document
-        .querySelectorAll(".scale-btn")
-        .forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-
-      this.yScaleMode = btn.dataset.scale;
-      if (this.currentData) this.renderChart();
-    });
-  }
-
-  renderSelectors() {
+  renderFeaturedSelectors() {
     if (!this.repoSelector) return;
     this.repoSelector.innerHTML = "";
-    this.manifest.forEach((repo) => {
+    this.featuredRepos.forEach((repo) => {
       const btn = document.createElement("button");
       btn.className = "repo-btn";
-      btn.textContent = repo.name.replace(/-/g, " ");
-      btn.dataset.repo = repo.name;
-      btn.onclick = () => this.loadRepo(repo.name);
+      btn.textContent = repo.repo_id.split("/")[1] || repo.repo_id;
+      btn.dataset.slug = repo.slug;
+      btn.onclick = () => {
+        window.location.hash = `#repo/${repo.slug}`;
+      };
       this.repoSelector.appendChild(btn);
     });
   }
 
-  updateActiveBtn(name) {
+  updateActiveBtn(slug) {
     document.querySelectorAll(".repo-btn").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.repo === name);
+      btn.classList.toggle("active", btn.dataset.slug === slug);
     });
   }
 
-  getCurrentMilestones() {
-    const repoInfo = this.manifest.find((r) => r.name === this.currentRepo);
-    const repoMilestones = repoInfo && repoInfo.milestones ? repoInfo.milestones : [];
-    return [...this.globalMilestones, ...repoMilestones];
-  }
-
-  async loadRepo(repoName) {
-    if (this.currentRepo === repoName && this.currentData) return;
+  async loadRepo(slug) {
+    if (this.currentSlug === slug && this.currentData) {
+      this.renderChart();
+      return;
+    }
 
     if (this.abortController) {
       this.abortController.abort();
@@ -187,32 +229,37 @@ class TheseusVisualizer {
     hideError(this.chartError);
 
     try {
-      const repoInfo = this.manifest.find((r) => r.name === repoName);
-      if (!repoInfo) {
-        showError(this.chartError, "Repository not found: " + repoName);
-        return;
-      }
-      if (this.repoDescription) {
-        this.repoDescription.textContent = repoInfo.description || "";
-      }
-
-      const { snapshots, fossils } = await fetchRepoData(repoInfo.name, signal);
-      const { currentData, years, points } = processSnapshots(snapshots);
+      const data = await fetchObservatoryRepo(slug, signal);
+      const { currentData, years, points } = processSnapshots(data.snapshots);
 
       this.currentData = currentData;
       this.years = years;
       this.points = points;
-      this.fossils = fossils;
-      this.currentRepo = repoName;
+      this.fossils = data.fossils || {};
+      this.currentSlug = slug;
 
-      this.updateActiveBtn(repoName);
+      const meta = data.metadata || {};
+      if (this.repoTitle) this.repoTitle.textContent = data.repo_id || slug;
+      if (this.repoMetaBadge) {
+        this.repoMetaBadge.textContent = `${meta.primary_language || "Unknown"} · ${meta.era_cohort || ""} · ★ ${(meta.stargazer_count || 0).toLocaleString()} · ${meta.spdx_id || ""}`;
+      }
+      if (this.repoSubtitle) {
+        this.repoSubtitle.textContent = `Tracking ${currentData.length} monthly snapshots (${years[0] || "--"}–${years[years.length - 1] || "--"}).`;
+      }
+      if (this.repoDescription) {
+        this.repoDescription.innerHTML = meta.url
+          ? `<a href="${meta.url}" target="_blank" rel="noopener noreferrer" class="philosophy-link">${meta.url}</a>`
+          : "";
+      }
+
+      this.updateActiveBtn(slug);
       this.renderChart();
       updateInsights(this.points, this.years);
-      renderFossils(this.fossils, repoInfo.repo);
+      renderFossils(this.fossils, data.repo_id);
     } catch (err) {
       if (err.name === "AbortError") return;
       console.error(err);
-      showError(this.chartError, `Failed to load data for ${repoName}`);
+      showError(this.chartError, `Failed to load data for ${slug}`);
     } finally {
       if (!signal.aborted) {
         showLoading(this.loadingState, this.chartContainer, false);
@@ -231,7 +278,7 @@ class TheseusVisualizer {
       years: this.years,
       vizMode: this.vizMode,
       yScaleMode: this.yScaleMode,
-      milestones: this.getCurrentMilestones(),
+      milestones: [],
       animDuration: this.animDuration,
       reducedMotion: this.reducedMotion,
     });
@@ -242,11 +289,137 @@ class TheseusVisualizer {
   debouncedRender() {
     clearTimeout(this.resizeTimer);
     this.resizeTimer = setTimeout(() => {
-      if (this.currentData) this.renderChart();
+      if (this.currentData && !this.screens.repo.classList.contains("hidden")) {
+        this.renderChart();
+      }
     }, 100);
+  }
+
+  setupModeToggle() {
+    if (!this.vizToggle) return;
+    this.vizToggle.addEventListener("click", (e) => {
+      const btn = e.target.closest(".mode-btn");
+      if (!btn || btn.classList.contains("active")) return;
+      document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      this.vizMode = btn.dataset.mode;
+      if (this.currentData) this.renderChart();
+    });
+  }
+
+  setupScaleToggle() {
+    if (!this.scaleToggle) return;
+    this.scaleToggle.addEventListener("click", (e) => {
+      const btn = e.target.closest(".scale-btn");
+      if (!btn || btn.classList.contains("active")) return;
+      document.querySelectorAll(".scale-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      this.yScaleMode = btn.dataset.scale;
+      if (this.currentData) this.renderChart();
+    });
+  }
+
+  setupCommandPalette() {
+    const modal = document.getElementById("repo-jump-modal");
+    const trigger = document.getElementById("cmdk-trigger");
+    const backdrop = document.getElementById("cmdk-backdrop");
+    const closeBtn = document.getElementById("cmdk-close");
+    const input = document.getElementById("cmdk-input");
+    const results = document.getElementById("cmdk-results");
+    const kbdHint = document.getElementById("cmdk-kbd-hint");
+
+    if (kbdHint && /Mac|iPhone|iPad/i.test(navigator.platform)) {
+      kbdHint.textContent = "⌘ K";
+    }
+
+    let activeIdx = 0;
+    let matches = [];
+
+    const open = () => {
+      modal.classList.remove("hidden");
+      input.value = "";
+      renderList("");
+      setTimeout(() => input.focus(), 10);
+    };
+
+    const close = () => {
+      modal.classList.add("hidden");
+    };
+
+    const select = (slug) => {
+      close();
+      window.location.hash = `#repo/${slug}`;
+    };
+
+    const renderList = (query) => {
+      const q = query.trim().toLowerCase();
+      matches = (q
+        ? this.repos.filter((r) => r.repo_id.toLowerCase().includes(q))
+        : this.featuredRepos
+      ).slice(0, 15);
+      activeIdx = 0;
+
+      if (!matches.length) {
+        results.innerHTML = `<li class="cmdk-empty">No repositories match "${query}"</li>`;
+        return;
+      }
+
+      results.innerHTML = matches
+        .map(
+          (r, i) => `
+        <li class="cmdk-item ${i === 0 ? "active" : ""}" data-slug="${r.slug}" role="option">
+          <span>${r.repo_id}</span>
+          <span class="cmdk-item-meta">${r.primary_language || ""} · ★ ${(r.stargazer_count || 0).toLocaleString()}</span>
+        </li>`
+        )
+        .join("");
+    };
+
+    trigger?.addEventListener("click", open);
+    backdrop?.addEventListener("click", close);
+    closeBtn?.addEventListener("click", close);
+
+    input?.addEventListener("input", () => renderList(input.value));
+    input?.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        close();
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (matches.length) activeIdx = (activeIdx + 1) % matches.length;
+        updateHighlight();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        if (matches.length) activeIdx = (activeIdx - 1 + matches.length) % matches.length;
+        updateHighlight();
+      } else if (e.key === "Enter" && matches[activeIdx]) {
+        e.preventDefault();
+        select(matches[activeIdx].slug);
+      }
+    });
+
+    const updateHighlight = () => {
+      results.querySelectorAll(".cmdk-item").forEach((el, i) => {
+        el.classList.toggle("active", i === activeIdx);
+      });
+    };
+
+    results?.addEventListener("click", (e) => {
+      const li = e.target.closest(".cmdk-item[data-slug]");
+      if (li) select(li.dataset.slug);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (modal.classList.contains("hidden")) open();
+        else close();
+      } else if (e.key === "Escape" && !modal.classList.contains("hidden")) {
+        close();
+      }
+    });
   }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  new TheseusVisualizer();
+  new TheseusObservatory();
 });

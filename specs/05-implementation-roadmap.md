@@ -16,10 +16,10 @@
 - [ ] **Verification:** `uv run pytest` passes in `theseus-dockyard` and generates valid `index.json`, `telemetry.json`, and 1,858 `repos/<slug>.json` files.
 
 ## Phase 3: Global Observatory & Corpus Explorer (`Asifdotexe/Theseus`)
-- [ ] Implement hash router (`#global`, `#explore`, `#repo/<slug>`, `#methodology`) and persistent top Observatory bar + `Cmd/Ctrl+K` quick repo jump.
-- [ ] Build `#global` views: Survival Curves (Category/Era/Language), Language Shifts, Retention Slopegraph, Ecosystem Migrations (Python/JS/Rust/Go tabs), Dependency Bloat, and AI/Bot Telemetry charts.
-- [ ] Build `#explore` view: multi-facet filter bar, sortable 1,858-repo table, and optional log-scale Corpus Scatter Map.
-- [ ] Build `#methodology` view: H1–H6 Diverging Scorecard with expandable method drawers, definitions table, and Zenodo/HF links.
+- [x] Implement hash router (`#global`, `#explore`, `#repo/<slug>`, `#methodology`) and persistent top Observatory bar + `Cmd/Ctrl+K` quick repo jump.
+- [x] Build `#global` views: Survival Curves (Category/Era/Language), Language Shifts, Retention Slopegraph, Ecosystem Migrations (Python/JS/Rust/Go tabs), Dependency Bloat, and AI/Bot Telemetry charts.
+- [x] Build `#explore` view: multi-facet filter bar, sortable 1,858-repo table, and optional log-scale Corpus Scatter Map.
+- [x] Build `#methodology` view: H1–H6 Diverging Scorecard with expandable method drawers, definitions table, and Zenodo/HF links.
 
 ## Phase 4: Per-Repo Observatory Upgrade (`Asifdotexe/Theseus`)
 - [ ] Replace rainbow modulo palette in `public/chart.js` with the Geological Aging Ramp.
