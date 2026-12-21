@@ -81,20 +81,21 @@ export function renderGlobalObservatory(root, indexData, telemetryData) {
   );
   const bloat = telemetryData.dependency_bloat || [];
   const latestBloat = bloat[bloat.length - 1] || {};
-  const totalRepos = indexData.corpus_summary?.total_repos?.toLocaleString() || "1,846";
+  const rawTotal = indexData.corpus_summary?.total_repos;
+  const totalLabel = rawTotal ? `${Number(rawTotal).toLocaleString()} ` : "";
 
   root.innerHTML = `
     <header class="obs-header">
       <div class="greek-epigraph">Πλοῖον Θησέως · Plutarch, Life of Theseus</div>
       <h1>If every line of code is replaced, is it still the same ship?</h1>
-      <p>Plutarch asked whether a ship whose planks are replaced one by one remains the same vessel. We tracked ${totalRepos} open-source codebases month by month to see how long original code actually survives.</p>
+      <p>Plutarch asked if a ship with every plank replaced is still the same ship. We tracked ${totalLabel}open-source codebases month by month to see how long original lines last.</p>
     </header>
 
     <section class="paradox-stage" aria-label="Original timber vs replaced planks">
       <div class="paradox-stage-head">
         <div>
-          <h2 class="obs-card-title">The Paradox in Planks</h2>
-          <p class="obs-card-sub">Share of original source lines still standing vs. replaced over time across ${totalRepos} repositories</p>
+          <h2 class="obs-card-title">The paradox in planks</h2>
+          <p class="obs-card-sub">Share of original source lines still standing vs. replaced over time</p>
         </div>
         <div class="horizon-tabs" id="paradox-horizon-toggle" role="group" aria-label="Time horizon">
           <button class="horizon-btn" data-months="6">6 months</button>
@@ -136,11 +137,11 @@ export function renderGlobalObservatory(root, indexData, telemetryData) {
       </div>
     </section>
 
-    <section class="drilldown-stack" aria-label="Deep telemetry breakdowns">
+    <section class="drilldown-stack" aria-label="Detailed breakdowns">
       <div class="drilldown-intro">
-        <span>Drill into the underlying measurements</span>
+        <span>Open any chapter for the numbers behind it</span>
         <span class="drilldown-actions">
-          <a href="#explore" class="philosophy-link">Browse all ${totalRepos} ships →</a>
+          <a href="#explore" class="philosophy-link">Browse all ships →</a>
         </span>
       </div>
 
@@ -258,8 +259,8 @@ function renderSurvivalTab(container, indexData) {
   container.innerHTML = `
     <div class="obs-card-head">
       <div>
-        <h3 class="obs-card-title" id="survival-story-title">Tests outlast production source — but how much longer?</h3>
-        <p class="obs-card-sub" id="survival-story-sub">Question: Which file category survives longest? Share of lines still standing over 120 months.</p>
+        <h3 class="obs-card-title" id="survival-story-title">Tests outlast production source, but by how much?</h3>
+        <p class="obs-card-sub" id="survival-story-sub">Which file category survives longest? Share of lines still standing over 120 months.</p>
       </div>
       <div class="obs-pill-group" id="survival-group-toggle">
         <button class="obs-mini-btn active" data-group="category">File type</button>
@@ -289,23 +290,23 @@ function renderSurvivalTab(container, indexData) {
       titleEl.textContent = src && tst
         ? `Tests hold a ${tst.toFixed(1)}m half-life vs. ${src.toFixed(1)}m for production source`
         : "Tests outlast production source across 120 months";
-      subEl.textContent = "Question: Which file category survives longest? Share of original lines still standing by month.";
+      subEl.textContent = "Which file category survives longest? Share of original lines still standing by month.";
     } else if (group === "era") {
       const pre = seriesList[0]?.halfLife;
       const ai = seriesList[1]?.halfLife;
       titleEl.textContent = pre && ai
         ? `Pre-LLM code holds a ${pre.toFixed(1)}m half-life vs. ${ai.toFixed(1)}m in AI-era repos`
         : "Pre-LLM vs. AI-era code survival over time";
-      subEl.textContent = "Question: Does code written after 2023 churn faster than 2019–2022 code?";
+      subEl.textContent = "Does code written after 2023 churn faster than 2019–2022 code?";
     } else if (group === "language") {
       const top = [...seriesList].filter((s) => s.halfLife != null).sort((a, b) => b.halfLife - a.halfLife);
       titleEl.textContent = top.length >= 2
         ? `${top[0].label} (${top[0].halfLife.toFixed(1)}m) ages slowest among top languages`
         : "How 10-year survival differs across top languages";
-      subEl.textContent = "Question: Which programming languages retain original lines longest?";
+      subEl.textContent = "Which programming languages retain original lines longest?";
     } else {
-      titleEl.textContent = "Mass rewrites shift the curve slightly — the decay shape holds";
-      subEl.textContent = "Question: How much does excluding bulk-rewrite months change overall survival?";
+      titleEl.textContent = "Mass rewrites nudge the curve, yet the decay shape holds";
+      subEl.textContent = "How much does excluding bulk-rewrite months change overall survival?";
     }
     const legendEl = container.querySelector("#survival-legend");
     legendEl.innerHTML = seriesList
@@ -531,15 +532,15 @@ function renderEcosystemsTab(container, telemetry) {
   container.innerHTML = `
     <div class="obs-chart-stack">
       <div class="obs-card">
-        <h3 class="obs-card-title" id="lang-shifts-title">Language Share Shifts (${telemetry.window?.prev_label || "2025"} → ${telemetry.window?.curr_label || "2026"})</h3>
-        <p class="obs-card-sub">Question: Which languages gained or lost share of total lines (percentage points)?</p>
+        <h3 class="obs-card-title" id="lang-shifts-title">Language share shifts (${telemetry.window?.prev_label || "2025"} → ${telemetry.window?.curr_label || "2026"})</h3>
+        <p class="obs-card-sub">Which languages gained or lost share of total lines (percentage points)?</p>
         <div id="lang-shifts-chart"></div>
         <div id="lang-shifts-callout"></div>
       </div>
 
       <div class="obs-card">
-        <h3 class="obs-card-title" id="dep-bloat-title">External Packages per Ship</h3>
-        <p class="obs-card-sub">Question: Are modern ships pulling in more direct dependencies? (2010–2026)</p>
+        <h3 class="obs-card-title" id="dep-bloat-title">External packages per ship</h3>
+        <p class="obs-card-sub">Are modern ships pulling in more direct dependencies? (2010–2026)</p>
         <div class="obs-chart-legend">
           <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.seafoam}"></span>Median packages</span>
           <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.nebula}"></span>Mean packages</span>
@@ -550,8 +551,8 @@ function renderEcosystemsTab(container, telemetry) {
       <div class="obs-card">
         <div class="obs-card-head">
           <div>
-            <h3 class="obs-card-title" id="migrations-title">Tooling Migrations</h3>
-            <p class="obs-card-sub">Question: Which packages are winning or losing adoption over time?</p>
+            <h3 class="obs-card-title" id="migrations-title">Tooling migrations</h3>
+            <p class="obs-card-sub">Which packages are winning or losing adoption over time?</p>
           </div>
           <div class="obs-pill-group" id="migration-eco-tabs">
             <button class="obs-mini-btn active" data-eco="python">Python</button>
@@ -567,7 +568,7 @@ function renderEcosystemsTab(container, telemetry) {
 
     <div class="obs-grid-2 obs-ledger">
       <div>
-        <h3 class="obs-card-title">Most Common Packages</h3>
+        <h3 class="obs-card-title">Most common packages</h3>
         <div class="explorer-table-wrap" style="margin-top:12px">
           <table class="explorer-table">
             <thead><tr><th>Package</th><th>Ecosystem</th><th>Repos</th></tr></thead>
@@ -579,7 +580,7 @@ function renderEcosystemsTab(container, telemetry) {
       </div>
 
       <div>
-        <h3 class="obs-card-title">Fastest Growing Packages</h3>
+        <h3 class="obs-card-title">Fastest growing packages</h3>
         <div class="explorer-table-wrap" style="margin-top:12px">
           <table class="explorer-table">
             <thead><tr><th>Package</th><th>Ecosystem</th><th>Added</th><th>Total</th></tr></thead>
@@ -740,7 +741,7 @@ function renderAiTab(container, telemetry) {
     <div class="obs-chart-stack">
       <div class="obs-card">
         <h3 class="obs-card-title">AI co-authored commits reached ${peakCo.toFixed(1)}% at peak</h3>
-        <p class="obs-card-sub">Question: How fast did explicit AI co-authoring and autonomous bots grow? (2025–2026)</p>
+        <p class="obs-card-sub">How fast did explicit AI co-authoring and autonomous bots grow? (2025–2026)</p>
         <div class="obs-chart-legend" style="margin-top:8px">
           <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.ember}"></span>AI co-authored</span>
           <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.nebula}"></span>Autonomous AI bots</span>
@@ -750,7 +751,7 @@ function renderAiTab(container, telemetry) {
 
       <div class="obs-card">
         <h3 class="obs-card-title">Bot commits averaged ${telemetry.bot_share_avg?.curr_avg ?? "--"}% in ${telemetry.window?.curr_label || "2026"} vs. ${telemetry.bot_share_avg?.prev_avg ?? "--"}%</h3>
-        <p class="obs-card-sub">Question: How much monthly commit volume comes from automated bots?</p>
+        <p class="obs-card-sub">How much monthly commit volume comes from automated bots?</p>
         <div class="obs-chart-legend" style="margin-top:8px">
           <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.frost}"></span>${telemetry.window?.prev_label || "2025"}</span>
           <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.seafoam}"></span>${telemetry.window?.curr_label || "2026"}</span>
@@ -759,14 +760,14 @@ function renderAiTab(container, telemetry) {
       </div>
 
       <div class="obs-card">
-        <h3 class="obs-card-title">${topAgent ? `${topAgent.agent} leads explicit AI attribution (${topAgent.share_pct}%)` : "Observable AI Agent Share"}</h3>
-        <p class="obs-card-sub">Question: Which AI agents appear most often in commit trailers? (Excludes silent autocomplete)</p>
+        <h3 class="obs-card-title">${topAgent ? `${topAgent.agent} leads explicit AI attribution (${topAgent.share_pct}%)` : "Observable AI agent share"}</h3>
+        <p class="obs-card-sub">Which AI agents appear most often in commit trailers? (Excludes silent autocomplete)</p>
         <div id="ai-agents-chart" style="margin-top:12px"></div>
       </div>
 
       <div class="obs-card">
         <h3 class="obs-card-title">2023–2026 repos carry higher AI share across languages</h3>
-        <p class="obs-card-sub">Question: How does AI commit share differ between Pre-2018 and 2023–2026 codebases?</p>
+        <p class="obs-card-sub">How does AI commit share differ between Pre-2018 and 2023–2026 codebases?</p>
         <div class="obs-chart-legend" style="margin-top:8px">
           <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.ember}"></span>Pre-2018</span>
           <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.nebula}"></span>2023–2026</span>
@@ -776,8 +777,8 @@ function renderAiTab(container, telemetry) {
     </div>
 
     <div class="obs-ledger">
-      <h3 class="obs-card-title">Commit Hygiene by AI Tier</h3>
-      <p class="obs-card-sub">Question: Do high-AI tiers show different burst, conventional, weekend, or revert patterns?</p>
+      <h3 class="obs-card-title">Commit hygiene by AI tier</h3>
+      <p class="obs-card-sub">Do high-AI tiers show different burst, conventional, weekend, or revert patterns?</p>
       <div id="ai-hygiene-grid" class="obs-grid-2" style="margin-top:12px"></div>
     </div>
   `;
@@ -955,7 +956,7 @@ function renderRetentionTab(container, telemetry) {
   container.innerHTML = `
     <div class="obs-card">
       <h3 class="obs-card-title">1-year retention across repository size tiers</h3>
-      <p class="obs-card-sub">Question: Does codebase size change how long original code survives? (${telemetry.window?.prev_label || "2025"} vs. ${telemetry.window?.curr_label || "2026"})</p>
+      <p class="obs-card-sub">Does codebase size change how long original code survives? (${telemetry.window?.prev_label || "2025"} vs. ${telemetry.window?.curr_label || "2026"})</p>
       <div id="retention-slope-chart"></div>
     </div>
   `;

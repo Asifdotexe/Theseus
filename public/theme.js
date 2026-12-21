@@ -43,3 +43,9 @@ export function formatEraLabel(era) {
   if (era === "2023_2026") return "2023–2026";
   return String(era).replace(/_/g, " ");
 }
+
+export function formatQuarter(q) {
+  if (!q) return "";
+  const m = /^(\d{4})_Q([1-4])$/i.exec(String(q).trim());
+  return m ? `Q${m[2]} ${m[1]}` : String(q);
+}

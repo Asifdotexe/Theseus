@@ -196,14 +196,21 @@ try {
     const labels = document.querySelectorAll("#drill-survival .swd-val-label").length;
     const yLabels = document.querySelectorAll("#drill-survival .swd-y-label").length;
     const sub = document.querySelector("#survival-story-sub")?.textContent?.trim() || "";
-    return { grids, labels, yLabels, hasQuestion: sub.startsWith("Question:") };
+    return { grids, labels, yLabels, hasQuestion: sub.includes("?") && !sub.includes("Question:") };
   });
   assert.ok(swdCheck.grids >= 4 && swdCheck.labels >= 2 && swdCheck.yLabels >= 1 && swdCheck.hasQuestion, `SWD check failed: ${JSON.stringify(swdCheck)}`);
+  const survBoxes = [];
   for (const grp of ["era", "language", "bulk", "category"]) {
     await page.click(`#survival-group-toggle button[data-group="${grp}"]`);
     await page.waitForSelector("#survival-chart svg path");
+    survBoxes.push(await page.evaluate(() => {
+      const t = document.querySelector("#survival-group-toggle").getBoundingClientRect();
+      return { left: Math.round(t.left), top: Math.round(t.top) };
+    }));
     await assertCleanSvgGeometry(page, `global:survival:${grp}`);
   }
+  const survToggleFixed = survBoxes.every((b) => Math.abs(b.left - survBoxes[0].left) <= 2 && Math.abs(b.top - survBoxes[0].top) <= 2);
+  assert.equal(survToggleFixed, true, `Survival toggle shifted across tabs: ${JSON.stringify(survBoxes)}`);
 
   // Drilldown 2: Ecosystems & Migrations
   await page.click("#drill-ecosystems summary");
@@ -415,9 +422,13 @@ try {
       if (vpName === "desktop") {
         const leakedTokens = await page.evaluate(() => {
           const txt = document.body.innerText || "";
-          return ["(ember)", "(nebula)", "(seafoam)", "n_left", "p_adj"].filter((t) => txt.includes(t));
+          return ["(ember)", "(nebula)", "(seafoam)", "n_left", "p_adj", "2026_Q4", "2024_Q4", "—", "Reflecting the nature of change"].filter((t) => txt.includes(t));
         });
         assert.equal(leakedTokens.length, 0, `Leaked raw tokens in ${route}: ${leakedTokens.join(", ")}`);
+        if (route === "#global") {
+          const countMatches = await page.evaluate(() => ((document.querySelector("#screen-global")?.innerText || "").match(/1,846/g) || []).length);
+          assert.ok(countMatches <= 1, `Expected 1,846 at most once on #global, got ${countMatches}`);
+        }
         const overlap = await page.evaluate(() => {
           const panel = document.querySelector(".source-stack__panel").getBoundingClientRect();
           const activeScreen = document.querySelector(".observatory-screen:not(.hidden)").getBoundingClientRect();

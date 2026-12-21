@@ -349,13 +349,13 @@ body {
 .obs-card.full-span { grid-column: 1 / -1; }
 
 .obs-card-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 16px;
     margin-bottom: 16px;
-    flex-wrap: wrap;
 }
+.obs-card-head > div:first-child { min-height: 52px; }
 
 .obs-card-title,
 .section-title { font-family: var(--font-serif); font-size: 1.15rem; font-weight: 500; color: var(--ice); }
@@ -413,6 +413,7 @@ body {
     flex-wrap: wrap;
     gap: 8px 16px;
     margin-bottom: 12px;
+    min-height: 24px;
     font-size: 0.74rem;
     color: var(--mist);
 }
@@ -958,7 +959,7 @@ body {
 .trireme-repl-label { color: var(--nebula); font-weight: 500; }
 
 .paradox-stage { margin-bottom: 36px; padding-bottom: 28px; border-bottom: 1px solid var(--hairline); }
-.paradox-stage-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.paradox-stage-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 16px; margin-bottom: 16px; }
 .paradox-bar-slot { margin-bottom: 24px; }
 .paradox-figures { display: grid; grid-template-columns: 1.45fr 1fr 1fr; gap: 28px; padding-top: 20px; border-top: 1px solid var(--hairline); align-items: end; }
 .paradox-figure { display: flex; flex-direction: column; gap: 4px; }
@@ -995,7 +996,10 @@ body {
     .paradox-figures { grid-template-columns: 1fr; gap: 16px; }
     .obs-grid-2,
     .obs-grid-asym,
+    .obs-card-head,
+    .paradox-stage-head,
     .fossil-grid { grid-template-columns: 1fr; }
+    .obs-card-head > div:first-child { min-height: 0; }
     .obs-inset { padding: 14px 0 0; border-left: none; border-top: 1px solid var(--hairline); }
 }
 

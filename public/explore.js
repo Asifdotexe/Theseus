@@ -2,7 +2,7 @@
  * explore.js - Corpus Explorer (#explore) filterable directory & scatter map.
  */
 
-import { THEME, formatEraLabel } from "./theme.js";
+import { THEME, formatEraLabel, formatQuarter } from "./theme.js";
 import { enhanceGlideSelect } from "./ui.js";
 
 const PAGE_SIZE = 50;
@@ -48,7 +48,7 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
   root.innerHTML = `
     <header class="obs-header">
       <h1>Browse all ${repos.length.toLocaleString()} ships</h1>
-      <p>Search and compare every repository in the ${indexData.quarter || "2026_Q4"} index. Select any row or dot to inspect its history.</p>
+      <p>Search and compare every repository in the ${formatQuarter(indexData.quarter) || "current"} index. Select any row or dot to inspect its history.</p>
     </header>
 
     <div class="explorer-controls">
@@ -80,7 +80,7 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
       <div class="obs-card-head">
         <div>
           <h2 class="obs-card-title">Do larger repositories hold older code?</h2>
-          <p class="obs-card-sub">Question: How does codebase size (log source lines, X) relate to average line lifespan in years (Y)? Click any dot to inspect.</p>
+          <p class="obs-card-sub">How does codebase size (log source lines, X) relate to average line lifespan in years (Y)? Click any dot to inspect.</p>
         </div>
       </div>
       <div class="obs-chart-legend" style="margin-bottom:8px">

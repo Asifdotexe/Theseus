@@ -19,7 +19,7 @@ export function renderMethodology(root, telemetryData) {
       <div class="obs-card-head">
         <div>
           <h2 class="obs-card-title">H1–H6 Diverging Effect-Size Scorecard</h2>
-          <p class="obs-card-sub">Question: Which hypotheses hold up statistically? Standardized effect sizes on [-1, +1]. Click any row below to inspect.</p>
+          <p class="obs-card-sub">Which hypotheses hold up statistically? Standardized effect sizes on [-1, +1]. Click any row below to inspect.</p>
         </div>
       </div>
       <div class="obs-chart-legend">
@@ -52,7 +52,7 @@ export function renderMethodology(root, telemetryData) {
     </div>
 
     <section class="obs-ledger">
-      <h2 class="obs-card-title" style="margin-bottom: 1rem">Metric &amp; Tier Definitions</h2>
+      <h2 class="obs-card-title" style="margin-bottom: 1rem">Metric and tier definitions</h2>
       <div class="def-table-wrap">
       <table class="def-table">
         <tbody>
@@ -82,8 +82,8 @@ export function renderMethodology(root, telemetryData) {
     </section>
 
     <section class="obs-ledger">
-      <h2 class="obs-card-title">Open Data &amp; Reproducibility</h2>
-      <p class="obs-card-sub">All raw git-blame Parquet tables, DuckDB warehouse exports, and extraction pipelines are publicly archived.</p>
+      <h2 class="obs-card-title">Open data and reproducibility</h2>
+      <p class="obs-card-sub">All git-blame Parquet tables, DuckDB exports, and extraction scripts are public.</p>
       <div class="open-data-links">
         <a href="https://doi.org/10.5281/zenodo.25393776" target="_blank" rel="noopener noreferrer" class="open-data-link">Zenodo DOI: 10.5281/zenodo.25393776</a>
         <a href="https://huggingface.co/datasets/AsifSayyed/theseus-warehouse" target="_blank" rel="noopener noreferrer" class="open-data-link">Hugging Face: AsifSayyed/theseus-warehouse</a>

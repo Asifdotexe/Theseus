@@ -148,12 +148,11 @@
                         <path d="M12 4v12M12 4l6 8h-6" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
                     </svg>
                     <span class="obs-title">Ship of Theseus</span>
-                    <span class="obs-badge" id="obs-dataset-badge">2026_Q4 · 1,846 Repos</span>
                 </a>
 
                 <div class="obs-nav-pills" role="tablist" aria-label="Observatory Navigation">
                     <a href="#global" class="obs-pill active" data-route="global" role="tab" aria-selected="true">The Paradox</a>
-                    <a href="#explore" class="obs-pill" data-route="explore" role="tab" aria-selected="false">Browse 1,846 Ships</a>
+                    <a href="#explore" class="obs-pill" data-route="explore" role="tab" aria-selected="false">Browse Ships</a>
                     <a href="#repo" class="obs-pill" data-route="repo" role="tab" aria-selected="false">Inspect a Ship</a>
                     <a href="#methodology" class="obs-pill" data-route="methodology" role="tab" aria-selected="false">What We Proved</a>
                 </div>
@@ -171,7 +170,7 @@
             <div class="cmdk-panel">
                 <div class="cmdk-search-row">
                     <label id="cmdk-input-label" for="cmdk-input" class="visually-hidden">Search repositories</label>
-                    <input type="text" id="cmdk-input" class="cmdk-input" placeholder="Search 1,846 repositories" autocomplete="off" />
+                    <input type="text" id="cmdk-input" class="cmdk-input" placeholder="Search repositories by owner, name, or language" autocomplete="off" />
                     <button type="button" id="cmdk-close" class="cmdk-esc" aria-label="Close">ESC</button>
                 </div>
                 <ul id="cmdk-results" class="cmdk-results" role="listbox"></ul>
@@ -182,7 +181,7 @@
             <!-- SCREEN 1: GLOBAL OBSERVATORY (#global) -->
             <section id="screen-global" class="observatory-screen" aria-label="Global Index">
                 <div id="global-root">
-                    <div class="obs-loading">Loading global observatory telemetry…</div>
+                    <div class="obs-loading">Loading observatory data...</div>
                 </div>
             </section>
 
@@ -446,7 +445,7 @@
             </section>
 
             <section class="fossil-finder surface-panel">
-                <h2 class="section-title">The Relic Chamber</h2>
+                <h2 class="section-title">Relic chamber</h2>
                 <p class="fossil-hint">
                     Click the file path below to view the exact line on GitHub
                 </p>
@@ -502,8 +501,8 @@
             <section class="obs-card" id="repo-deps-panel" style="margin-top: 2rem">
                 <div class="obs-card-head">
                     <div>
-                        <h2 class="obs-card-title">Declared Dependencies &amp; Automation</h2>
-                        <p class="obs-card-sub">Runtime and dev packages grouped by ecosystem. Click any package to explore ecosystem migrations.</p>
+                        <h2 class="obs-card-title">Dependencies and automation</h2>
+                        <p class="obs-card-sub">Runtime and dev packages by ecosystem, alongside commit automation.</p>
                     </div>
                 </div>
                 <div id="repo-deps-body"></div>
@@ -522,8 +521,7 @@
 
             <footer class="footer">
                 <p class="footer-text">
-                    &copy; 2026 Made by Asif Sayyed. Reflecting the nature of
-                    change.
+                    &copy; 2026 Asif Sayyed · Ship of Theseus
                 </p>
             </footer>
         </main>

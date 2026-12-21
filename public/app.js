@@ -155,10 +155,10 @@ class TheseusObservatory {
       this.indexData = summaryData;
       this.telemetryData = telemetryData;
 
-      const totalRepos = summaryData.corpus_summary?.total_repos || 1846;
-      const badge = document.getElementById("obs-dataset-badge");
-      if (badge) {
-        badge.textContent = `${summaryData.quarter || "2026_Q4"} · ${totalRepos.toLocaleString()} Repos`;
+      const totalRepos = summaryData.corpus_summary?.total_repos;
+      const cmdkInput = document.getElementById("cmdk-input");
+      if (cmdkInput && totalRepos) {
+        cmdkInput.placeholder = `Search ${Number(totalRepos).toLocaleString()} repositories...`;
       }
 
       window.addEventListener("hashchange", () => this.handleRoute());
