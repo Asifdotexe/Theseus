@@ -1255,13 +1255,13 @@ void main(){
 }
 
 /**
- * Smooth spring-grid disclosure for <details class="obs-drilldown"> chapters.
- * Animates grid-template-rows 0fr <-> 1fr on both open and close, deferring
- * details.open = false until collapse completes.
+ * Unified WAI-ARIA Accordion & smooth spring-grid disclosure for <details> items.
+ * Supports multiple/single open, ArrowUp/ArrowDown/Home/End trigger navigation,
+ * rotating hairline chevron, and deferred [open] cleanup on collapse.
  */
-export function initSmoothDrilldown(detailsEl, onFirstOpen) {
+export function initSmoothDrilldown(detailsEl, onFirstOpen, onWillOpen) {
   const summary = detailsEl?.querySelector("summary");
-  const body = detailsEl?.querySelector(".drill-body");
+  const body = detailsEl?.querySelector(".drill-body, .hyp-drawer-body");
   if (!summary || !body) return null;
 
   if (!summary.querySelector(".drill-chevron")) {
@@ -1284,12 +1284,15 @@ export function initSmoothDrilldown(detailsEl, onFirstOpen) {
   if (!clip) {
     clip = document.createElement("div");
     clip.className = "drill-clip";
+    clip.id = detailsEl.id ? `${detailsEl.id}-panel` : `acc-panel-${Math.random().toString(36).slice(2, 8)}`;
+    clip.setAttribute("role", "region");
     const inner = document.createElement("div");
     inner.className = "drill-clip-inner";
     body.parentNode.insertBefore(clip, body);
     inner.appendChild(body);
     clip.appendChild(inner);
   }
+  summary.setAttribute("aria-controls", clip.id);
 
   let rendered = false;
   let closeTimer = 0;
@@ -1297,13 +1300,14 @@ export function initSmoothDrilldown(detailsEl, onFirstOpen) {
   const renderOnce = () => {
     if (rendered) return;
     rendered = true;
-    onFirstOpen?.(body);
+    onFirstOpen?.(body, detailsEl);
   };
 
   detailsEl.dataset.state = detailsEl.open ? "open" : "closed";
   summary.setAttribute("aria-expanded", String(detailsEl.open));
 
   const openPanel = () => {
+    onWillOpen?.(detailsEl);
     clearTimeout(closeTimer);
     renderOnce();
     if (reduced()) {
@@ -1354,5 +1358,71 @@ export function initSmoothDrilldown(detailsEl, onFirstOpen) {
     else closePanel();
   });
 
-  return { openPanel, closePanel };
+  return { el: detailsEl, summary, openPanel, closePanel };
+}
+
+export function initAccordionGroup(root, selector, { multiple = true, onFirstOpen } = {}) {
+  const els = [...(root?.querySelectorAll(selector) || [])];
+  const controllers = [];
+  const onWillOpen = multiple
+    ? null
+    : (activeEl) => controllers.forEach((c) => { if (c.el !== activeEl && c.el.open) c.closePanel(); });
+
+  els.forEach((el) => {
+    const ctrl = initSmoothDrilldown(el, onFirstOpen, onWillOpen);
+    if (ctrl) controllers.push(ctrl);
+  });
+
+  controllers.forEach((ctrl, idx) => {
+    ctrl.summary.addEventListener("keydown", (e) => {
+      const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
+      if (!keys.includes(e.key)) return;
+      e.preventDefault();
+      const nextIdx =
+        e.key === "Home" ? 0
+          : e.key === "End" ? controllers.length - 1
+            : e.key === "ArrowDown" ? (idx + 1) % controllers.length
+              : (idx - 1 + controllers.length) % controllers.length;
+      controllers[nextIdx]?.summary.focus();
+    });
+  });
+
+  return {
+    items: controllers,
+    openById: (id) => controllers.find((c) => c.el.id === id)?.openPanel(),
+  };
+}
+
+/**
+ * Accessible hover/focus tooltips for [data-tooltip] elements (e.g., .insights-grid .help-icon).
+ */
+export function initHelpTooltips() {
+  let tip = document.getElementById("help-tooltip");
+  if (!tip) {
+    tip = document.createElement("div");
+    tip.id = "help-tooltip";
+    tip.className = "obs-tooltip hidden";
+    tip.setAttribute("role", "tooltip");
+    document.body.appendChild(tip);
+  }
+  const show = (target) => {
+    const text = target?.getAttribute("data-tooltip");
+    if (!text) return;
+    tip.textContent = text;
+    tip.classList.remove("hidden");
+    const r = target.getBoundingClientRect();
+    const tw = tip.offsetWidth || 240;
+    const th = tip.offsetHeight || 48;
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - tw - 12));
+    const top = r.bottom + th + 12 > window.innerHeight ? Math.max(8, r.top - th - 8) : r.bottom + 8;
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
+  };
+  const hide = () => tip.classList.add("hidden");
+
+  document.addEventListener("mouseover", (e) => { const t = e.target.closest("[data-tooltip]"); if (t) show(t); });
+  document.addEventListener("mouseout", (e) => { if (e.target.closest("[data-tooltip]")) hide(); });
+  document.addEventListener("focusin", (e) => { const t = e.target.closest("[data-tooltip]"); if (t) show(t); });
+  document.addEventListener("focusout", (e) => { if (e.target.closest("[data-tooltip]")) hide(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
 }

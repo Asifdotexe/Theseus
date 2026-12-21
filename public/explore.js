@@ -2,6 +2,7 @@
  * explore.js - Corpus Explorer (#explore) filterable directory & scatter map.
  */
 
+import { THEME, formatEraLabel } from "./theme.js";
 import { enhanceGlideSelect } from "./ui.js";
 
 const PAGE_SIZE = 50;
@@ -81,6 +82,11 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
           <h2 class="obs-card-title">Do larger repositories hold older code?</h2>
           <p class="obs-card-sub">Question: How does codebase size (log source lines, X) relate to average line lifespan in years (Y)? Click any dot to inspect.</p>
         </div>
+      </div>
+      <div class="obs-chart-legend" style="margin-bottom:8px">
+        <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${THEME.era.pre_2018}"></span>Pre-2018</span>
+        <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${THEME.era["2018_2022"]}"></span>2018–2022</span>
+        <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${THEME.era["2023_2026"]}"></span>2023–2026</span>
       </div>
       <div id="exp-scatter-chart"></div>
     </div>
@@ -169,13 +175,14 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
     prevBtn.disabled = state.page <= 1;
     nextBtn.disabled = state.page >= totalPages;
 
-    tbody.innerHTML = slice
-      .map(
-        (r) => `
+    tbody.innerHTML = slice.length
+      ? slice
+          .map(
+            (r) => `
       <tr data-slug="${r.slug}">
         <td class="explorer-repo-name">${r.repo_id}</td>
         <td>${r.primary_language || "--"}</td>
-        <td>${r.era_cohort || "--"}</td>
+        <td>${formatEraLabel(r.era_cohort) || "--"}</td>
         <td>${(r.stargazer_count ?? 0).toLocaleString()}</td>
         <td>${(r.latest_source_lines ?? 0).toLocaleString()}</td>
         <td>${r.latest_mean_age_years != null ? r.latest_mean_age_years.toFixed(2) : "--"}</td>
@@ -183,8 +190,9 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
         <td>${r.latest_ai_share != null ? r.latest_ai_share.toFixed(2) + "%" : "--"}</td>
         <td>${r.latest_bot_share != null ? r.latest_bot_share.toFixed(2) + "%" : "--"}</td>
       </tr>`
-      )
-      .join("");
+          )
+          .join("")
+      : `<tr><td colspan="9" style="text-align:center;padding:28px 16px;color:var(--mist)">No repositories match the current filters. <button type="button" id="exp-reset-filters" class="obs-mini-btn" style="margin-left:8px">Reset filters</button></td></tr>`;
 
     if (state.showMap) {
       if (!scatterCircles) {
@@ -209,6 +217,16 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
   }
 
   tbody.addEventListener("click", (e) => {
+    if (e.target.closest("#exp-reset-filters")) {
+      state.query = ""; state.language = ""; state.era = ""; state.size = ""; state.status = ""; state.page = 1;
+      searchEl.value = "";
+      [langEl, eraEl, sizeEl, statusEl].forEach((sel) => {
+        sel.value = "";
+        sel.dispatchEvent(new Event("change"));
+      });
+      update();
+      return;
+    }
     const tr = e.target.closest("tr[data-slug]");
     if (tr) onSelectRepo(tr.dataset.slug);
   });
@@ -278,7 +296,7 @@ function buildScatterMapOnce(container, allRepos, onSelectRepo) {
 
   const W = 900;
   const H = 360;
-  const m = { top: 16, right: 24, bottom: 42, left: 54 };
+  const m = { top: 16, right: 24, bottom: 42, left: 66 };
   const iw = W - m.left - m.right;
   const ih = H - m.top - m.bottom;
 
@@ -302,11 +320,7 @@ function buildScatterMapOnce(container, allRepos, onSelectRepo) {
     .domain([0, d3.max(pts, (d) => d.stargazer_count || 0) || 1000])
     .range([2.5, 10]);
 
-  const eraColor = {
-    pre_2018: "#9e3b24",
-    "2018_2022": "#7d5628",
-    "2023_2026": "#234066",
-  };
+  const eraColor = THEME.era;
 
   g.append("g").attr("class", "swd-grid").call(d3.axisLeft(y).ticks(5).tickSize(-iw).tickFormat(""));
   g.append("g").attr("class", "swd-grid").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5).tickSize(-ih).tickFormat(""));
@@ -315,15 +329,25 @@ function buildScatterMapOnce(container, allRepos, onSelectRepo) {
 
   g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5, "~s"));
   g.append("g").call(d3.axisLeft(y).ticks(5));
-  g.selectAll(".tick text, .domain, .tick line").attr("fill", "#544a3f").attr("stroke", "rgba(26, 22, 18, 0.15)");
+  g.selectAll(".tick text, .domain, .tick line").attr("fill", THEME.mist).attr("stroke", "rgba(26, 22, 18, 0.15)");
 
   g.append("text")
     .attr("x", iw / 2)
     .attr("y", ih + 34)
     .attr("text-anchor", "middle")
-    .attr("fill", "#665b4e")
+    .attr("fill", THEME.frost)
     .style("font-size", "11px")
     .text("Latest Source Lines (log scale)");
+
+  g.append("text")
+    .attr("class", "swd-y-label")
+    .attr("transform", "rotate(-90)")
+    .attr("x", -ih / 2)
+    .attr("y", -46)
+    .attr("text-anchor", "middle")
+    .attr("fill", THEME.frost)
+    .style("font-size", "11px")
+    .text("Avg line lifespan (years)");
 
   g.selectAll("circle")
     .data(pts)
@@ -332,9 +356,9 @@ function buildScatterMapOnce(container, allRepos, onSelectRepo) {
     .attr("cx", (d) => x(d.latest_source_lines))
     .attr("cy", (d) => y(d.latest_mean_age_years))
     .attr("r", (d) => rScale(d.stargazer_count || 0))
-    .attr("fill", (d) => eraColor[d.era_cohort] || "#9e3b24")
+    .attr("fill", (d) => eraColor[d.era_cohort] || THEME.terracotta)
     .attr("fill-opacity", 0.65)
-    .attr("stroke", "#f6f1e7")
+    .attr("stroke", THEME.limestone)
     .attr("stroke-width", 0.6)
     .style("cursor", "pointer")
     .each(function (d) {

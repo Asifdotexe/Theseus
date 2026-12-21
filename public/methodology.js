@@ -2,8 +2,12 @@
  * methodology.js - Hypotheses & Methodology (#methodology) view.
  */
 
+import { THEME } from "./theme.js";
+import { initAccordionGroup } from "./ui.js";
+
 export function renderMethodology(root, telemetryData) {
   const hyps = telemetryData.hypotheses || [];
+  const fmtP = (p) => (p == null ? "--" : p === 0 || p < 0.001 ? "< 0.001" : String(p));
 
   root.innerHTML = `
     <header class="obs-header">
@@ -15,12 +19,12 @@ export function renderMethodology(root, telemetryData) {
       <div class="obs-card-head">
         <div>
           <h2 class="obs-card-title">H1–H6 Diverging Effect-Size Scorecard</h2>
-          <p class="obs-card-sub">Standardized effect sizes on [-1, +1] (Cliff's δ, Pearson r, Spearman ρ). Click any hypothesis below to inspect H0, H1, and p_adj.</p>
+          <p class="obs-card-sub">Question: Which hypotheses hold up statistically? Standardized effect sizes on [-1, +1]. Click any row below to inspect.</p>
         </div>
       </div>
       <div class="obs-chart-legend">
-        <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:#9e3b24"></span>Supported</span>
-        <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:#665b4e"></span>Null Retained</span>
+        <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${THEME.terracotta}"></span>Supported</span>
+        <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${THEME.frost}"></span>Null Retained</span>
       </div>
       <div id="hyp-scorecard-chart"></div>
 
@@ -36,10 +40,10 @@ export function renderMethodology(root, telemetryData) {
             <div class="hyp-drawer-body">
               <div><strong>Answer:</strong> ${h.answer}</div>
               <div><strong>Method:</strong> ${h.method} (${h.metric_name})</div>
-              <div><strong>Adjusted p-value:</strong> ${h.p_adj}</div>
-              <div><strong>Sample sizes:</strong> n_left = ${(h.n_left ?? 0).toLocaleString()}, n_right = ${(h.n_right ?? 0).toLocaleString()}</div>
-              <div><strong>H₀:</strong> ${h.h0}</div>
-              <div><strong>H₁:</strong> ${h.h1}</div>
+              <div><strong>Adjusted p-value:</strong> ${fmtP(h.p_adj)}</div>
+              <div><strong>Sample sizes:</strong> Sample A = ${(h.n_left ?? 0).toLocaleString()}, Sample B = ${(h.n_right ?? 0).toLocaleString()}</div>
+              <div><strong>Null (H₀):</strong> ${h.h0}</div>
+              <div><strong>Alternative (H₁):</strong> ${h.h1}</div>
             </div>
           </details>`
           )
@@ -47,7 +51,7 @@ export function renderMethodology(root, telemetryData) {
       </div>
     </div>
 
-    <div class="obs-card" style="margin-bottom: 1.5rem">
+    <section class="obs-ledger">
       <h2 class="obs-card-title" style="margin-bottom: 1rem">Metric &amp; Tier Definitions</h2>
       <div class="def-table-wrap">
       <table class="def-table">
@@ -75,9 +79,9 @@ export function renderMethodology(root, telemetryData) {
         </tbody>
       </table>
       </div>
-    </div>
+    </section>
 
-    <div class="obs-card">
+    <section class="obs-ledger">
       <h2 class="obs-card-title">Open Data &amp; Reproducibility</h2>
       <p class="obs-card-sub">All raw git-blame Parquet tables, DuckDB warehouse exports, and extraction pipelines are publicly archived.</p>
       <div class="open-data-links">
@@ -86,13 +90,14 @@ export function renderMethodology(root, telemetryData) {
         <a href="https://github.com/Asifdotexe/theseus-dockyard" target="_blank" rel="noopener noreferrer" class="open-data-link">Pipeline: Asifdotexe/theseus-dockyard</a>
         <a href="https://github.com/Asifdotexe/Theseus" target="_blank" rel="noopener noreferrer" class="open-data-link">Frontend: Asifdotexe/Theseus</a>
       </div>
-    </div>
+    </section>
   `;
 
-  drawScorecard(root.querySelector("#hyp-scorecard-chart"), hyps, root);
+  const hypAccordion = initAccordionGroup(root, ".hyp-drawer", { multiple: true });
+  drawScorecard(root.querySelector("#hyp-scorecard-chart"), hyps, hypAccordion);
 }
 
-function drawScorecard(container, hyps, root) {
+function drawScorecard(container, hyps, hypAccordion) {
   const d3 = window.d3;
   if (!hyps.length) return;
 
@@ -113,10 +118,14 @@ function drawScorecard(container, hyps, root) {
   const x = d3.scaleLinear().domain([-1, 1]).range([0, iw]);
   const y = d3.scaleBand().domain(hyps.map((h) => h.id)).range([0, ih]).padding(0.32);
 
+  g.append("g").attr("class", "swd-grid").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5).tickSize(-ih).tickFormat(""));
+  g.selectAll(".swd-grid path.domain").remove();
+  g.selectAll(".swd-grid line").attr("stroke", "rgba(26, 22, 18, 0.08)").attr("stroke-dasharray", "2,3");
+
   g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5));
   g.append("g").call(d3.axisLeft(y));
   g.selectAll(".tick text, .domain, .tick line")
-    .attr("fill", "#5a5147")
+    .attr("fill", THEME.mist)
     .attr("stroke", "rgba(31, 27, 22, 0.15)");
 
   g.append("line")
@@ -124,7 +133,7 @@ function drawScorecard(container, hyps, root) {
     .attr("x2", x(0))
     .attr("y1", 0)
     .attr("y2", ih)
-    .attr("stroke", "#6b6156");
+    .attr("stroke", THEME.frost);
 
   g.selectAll("rect")
     .data(hyps)
@@ -135,24 +144,22 @@ function drawScorecard(container, hyps, root) {
     .attr("width", (d) => Math.max(3, Math.abs(x(d.effect_size) - x(0))))
     .attr("height", y.bandwidth())
     .attr("rx", 3)
-    .attr("fill", (d) => (d.verdict === "Supported" ? "#9e3b24" : "#665b4e"))
+    .attr("fill", (d) => (d.verdict === "Supported" ? THEME.terracotta : THEME.frost))
     .style("cursor", "pointer")
     .on("click", (_, d) => {
-      const drawer = root.querySelector(`#hyp-drawer-${d.id}`);
-      if (drawer) {
-        drawer.open = true;
-        drawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }
+      hypAccordion?.openById(`hyp-drawer-${d.id}`);
+      document.getElementById(`hyp-drawer-${d.id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
 
   g.selectAll(".eff-label")
     .data(hyps)
     .enter()
     .append("text")
+    .attr("class", "swd-val-label")
     .attr("x", (d) => (d.effect_size >= 0 ? x(d.effect_size) + 6 : x(d.effect_size) - 6))
     .attr("y", (d) => y(d.id) + y.bandwidth() / 2 + 4)
     .attr("text-anchor", (d) => (d.effect_size >= 0 ? "start" : "end"))
-    .attr("fill", "#1f1b16")
+    .attr("fill", THEME.ink)
     .style("font-family", "var(--font-mono)")
     .style("font-size", "11px")
     .text((d) => d.effect_size.toFixed(3));

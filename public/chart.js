@@ -3,6 +3,8 @@
  * and synchronized Commit & Automation Strip.
  */
 
+import { THEME } from "./theme.js";
+
 /**
  * Compute continuous perceptual color on the Geological Aging Ramp (Attic Clay -> Sepia -> Aegean Lapis):
  *   t = 0.0 (oldest) -> Attic terracotta oklch(46% 0.14 34)
@@ -14,9 +16,9 @@
  * @returns {string}
  */
 export function geologicalColor(year, years) {
-  if (!years || years.length <= 1) return "#9e3b24";
+  if (!years || years.length <= 1) return THEME.terracotta;
   const idx = years.indexOf(year);
-  if (idx < 0) return "#7d5628";
+  if (idx < 0) return THEME.sepia;
   const t = idx / (years.length - 1);
 
   let l, c, h;
@@ -94,8 +96,8 @@ export class ChartRenderer {
       const color =
         vizMode === "identity"
           ? i === 0
-            ? "#9e3b24"
-            : "#234066"
+            ? THEME.terracotta
+            : THEME.lapis
           : geologicalColor(year, years);
       const grad = defs
         .append("linearGradient")
@@ -110,7 +112,7 @@ export class ChartRenderer {
 
     if (vizMode === "identity") {
       ["original", "refactored"].forEach((id) => {
-        const color = id === "original" ? "#9e3b24" : "#234066";
+        const color = id === "original" ? THEME.terracotta : THEME.lapis;
         const grad = defs
           .append("linearGradient")
           .attr("id", `grad-id-${id}`)
@@ -218,7 +220,7 @@ export class ChartRenderer {
 
     const yGroup = g.append("g").attr("class", "axis-y").call(yAxis);
     yGroup.selectAll(".tick line").attr("stroke", "rgba(31, 27, 22, 0.12)").attr("stroke-dasharray", "3,3").attr("stroke-opacity", 0.7);
-    yGroup.selectAll("text").attr("x", -10).attr("fill", "#5a5147").attr("font-size", "10px").attr("font-family", "inherit");
+    yGroup.selectAll("text").attr("x", -10).attr("fill", THEME.mist).attr("font-size", "10px").attr("font-family", "inherit");
     yGroup.select(".domain").remove();
 
     const xAxis = d3
@@ -227,7 +229,7 @@ export class ChartRenderer {
       .tickFormat(d3.timeFormat("%Y"));
 
     const xGroup = g.append("g").attr("class", "axis-x").attr("transform", `translate(0,${height})`).call(xAxis);
-    xGroup.selectAll("text").attr("y", 15).attr("fill", "#5a5147").attr("font-size", "11px").attr("letter-spacing", "0.05em").attr("font-family", "inherit");
+    xGroup.selectAll("text").attr("y", 15).attr("fill", THEME.mist).attr("font-size", "11px").attr("letter-spacing", "0.05em").attr("font-family", "inherit");
     xGroup.select(".domain").attr("stroke", "rgba(31, 27, 22, 0.15)");
     xGroup.selectAll(".tick line").attr("stroke", "rgba(31, 27, 22, 0.15)");
 
@@ -235,7 +237,7 @@ export class ChartRenderer {
       .attr("class", "axis-label")
       .attr("x", width / 2)
       .attr("y", height + 40)
-      .attr("fill", "#6b6156")
+      .attr("fill", THEME.frost)
       .attr("font-size", "12px")
       .attr("text-anchor", "middle")
       .text("Time");
@@ -245,7 +247,7 @@ export class ChartRenderer {
       .attr("transform", "rotate(-90)")
       .attr("x", -height / 2)
       .attr("y", -45)
-      .attr("fill", "#6b6156")
+      .attr("fill", THEME.frost)
       .attr("font-size", "12px")
       .attr("text-anchor", "middle")
       .text("Lines of Code");
@@ -294,7 +296,7 @@ export class ChartRenderer {
       .attr("y", (d) => yCommits(d.bot_commits))
       .attr("width", barW)
       .attr("height", (d) => Math.max(0, ih - yCommits(d.bot_commits)))
-      .attr("fill", "#234066");
+      .attr("fill", THEME.lapis);
 
     // AI commits overlay
     g.selectAll(".act-ai")
@@ -306,7 +308,7 @@ export class ChartRenderer {
       .attr("y", (d) => yCommits((d.bot_commits || 0) + d.ai_commits))
       .attr("width", barW)
       .attr("height", (d) => Math.max(0, yCommits(d.bot_commits || 0) - yCommits((d.bot_commits || 0) + d.ai_commits)))
-      .attr("fill", "#9e3b24");
+      .attr("fill", THEME.terracotta);
 
     // Unique authors line
     if (points.length > 1) {
@@ -319,7 +321,7 @@ export class ChartRenderer {
       g.append("path")
         .datum(points)
         .attr("fill", "none")
-        .attr("stroke", "#7d5628")
+        .attr("stroke", THEME.sepia)
         .attr("stroke-width", 1.5)
         .attr("d", authorLine);
     }
@@ -333,11 +335,11 @@ export class ChartRenderer {
       .attr("cx", (d) => xScale(d.date))
       .attr("cy", 2)
       .attr("r", 2.5)
-      .attr("fill", "#9e3b24");
+      .attr("fill", THEME.terracotta);
 
     const yAxis = d3.axisLeft(yCommits).ticks(3).tickFormat((v) => Math.round(v));
     const yG = g.append("g").call(yAxis);
-    yG.selectAll("text").attr("fill", "#544a3f").attr("font-size", "9px");
+    yG.selectAll("text").attr("fill", THEME.mist).attr("font-size", "9px");
     yG.selectAll("path, line").attr("stroke", "rgba(26, 22, 18, 0.15)");
 
     this.stripScrubber = g
@@ -356,7 +358,7 @@ export class ChartRenderer {
     const highlightStripIdx = (idx) => {
       actBars.attr("fill", (_d, i) => {
         const dist = Math.abs(i - idx);
-        return dist === 0 ? "#9e3b24" : dist <= 3 ? "#7d5628" : "rgba(26, 22, 18, 0.25)";
+        return dist === 0 ? THEME.terracotta : dist <= 3 ? THEME.sepia : "rgba(26, 22, 18, 0.25)";
       });
     };
 

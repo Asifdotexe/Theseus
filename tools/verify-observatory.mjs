@@ -45,7 +45,7 @@ const pwEntry = process.env.NODE_PATH
 const { chromium } = require(pwEntry);
 
 async function assertRubberAligned(page, selector, label) {
-  await page.waitForTimeout(340);
+  await page.waitForTimeout(420);
   const delta = await page.evaluate((sel) => {
     const group = document.querySelector(sel);
     if (!group) return { missing: sel };
@@ -194,10 +194,11 @@ try {
   const swdCheck = await page.evaluate(() => {
     const grids = document.querySelectorAll("#drill-survival .swd-grid line").length;
     const labels = document.querySelectorAll("#drill-survival .swd-val-label").length;
+    const yLabels = document.querySelectorAll("#drill-survival .swd-y-label").length;
     const sub = document.querySelector("#survival-story-sub")?.textContent?.trim() || "";
-    return { grids, labels, hasQuestion: sub.startsWith("Question:") };
+    return { grids, labels, yLabels, hasQuestion: sub.startsWith("Question:") };
   });
-  assert.ok(swdCheck.grids >= 4 && swdCheck.labels >= 2 && swdCheck.hasQuestion, `SWD check failed: ${JSON.stringify(swdCheck)}`);
+  assert.ok(swdCheck.grids >= 4 && swdCheck.labels >= 2 && swdCheck.yLabels >= 1 && swdCheck.hasQuestion, `SWD check failed: ${JSON.stringify(swdCheck)}`);
   for (const grp of ["era", "language", "bulk", "category"]) {
     await page.click(`#survival-group-toggle button[data-group="${grp}"]`);
     await page.waitForSelector("#survival-chart svg path");
@@ -229,7 +230,16 @@ try {
   await page.waitForSelector("#exp-tbody tr");
   await page.click("#exp-map-toggle");
   await page.waitForSelector("#exp-scatter-chart svg circle");
+  const scatterLegendCount = await page.locator("#exp-scatter-card .obs-chart-legend .obs-legend-item").count();
+  assert.equal(scatterLegendCount, 3, `Expected 3-era scatter legend items, got ${scatterLegendCount}`);
+  assert.equal(await page.locator("#exp-scatter-chart .swd-y-label").count(), 1, "Expected Y-axis label on scatter chart");
   await assertCleanSvgGeometry(page, "explore:scatter");
+
+  await page.fill("#exp-search", "zzzz_no_match_xyz");
+  await page.waitForSelector("#exp-reset-filters");
+  await page.click("#exp-reset-filters");
+  const resetCount = await page.locator("#exp-tbody tr[data-slug]").count();
+  assert.ok(resetCount > 0, "Expected Reset filters button to restore explorer rows");
 
   const timings = [];
   await page.fill("#exp-search", "react");
@@ -276,8 +286,19 @@ try {
   assert.equal(barCount, 6, `Expected 6 H1-H6 bars, got ${barCount}`);
   await assertCleanSvgGeometry(page, "methodology");
 
-  for (let i = 1; i <= 6; i++) {
+  await page.focus("#hyp-drawer-H1 summary");
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await page.evaluate(() => document.activeElement?.closest(".hyp-drawer")?.id), "hyp-drawer-H2", "Expected ArrowDown to focus H2");
+  await page.keyboard.press("End");
+  assert.equal(await page.evaluate(() => document.activeElement?.closest(".hyp-drawer")?.id), "hyp-drawer-H6", "Expected End to focus H6");
+  await page.keyboard.press("Home");
+  assert.equal(await page.evaluate(() => document.activeElement?.closest(".hyp-drawer")?.id), "hyp-drawer-H1", "Expected Home to focus H1");
+  await page.click("#hyp-scorecard-chart svg rect");
+  await page.waitForSelector('#hyp-drawer-H1[data-state="open"]');
+
+  for (let i = 2; i <= 6; i++) {
     await page.click(`#hyp-drawer-H${i} summary`);
+    await page.waitForSelector(`#hyp-drawer-H${i}[data-state="open"]`);
     const isOpen = await page.locator(`#hyp-drawer-H${i}`).evaluate((el) => el.open);
     assert.equal(isOpen, true, `Expected H${i} drawer to open`);
   }
@@ -293,7 +314,22 @@ try {
   await page.waitForSelector("#activity-strip rect.act-bar");
   await assertCleanSvgGeometry(page, "repo:0xAX__linux-insides");
 
+  await page.hover(".insights-grid .help-icon");
+  const helpTip = await page.evaluate(() => {
+    const el = document.getElementById("help-tooltip");
+    const r = el?.getBoundingClientRect();
+    return {
+      visible: el && !el.classList.contains("hidden"),
+      len: el?.textContent?.trim().length || 0,
+      inBounds: r ? r.right <= window.innerWidth && r.left >= 0 : false,
+    };
+  });
+  assert.ok(helpTip.visible && helpTip.len > 10 && helpTip.inBounds, `Help tooltip failed: ${JSON.stringify(helpTip)}`);
+  await page.keyboard.press("Escape");
+
   // Exercise scrubber across #main-chart and check <16ms Temporal HUD update
+  await page.locator("#main-chart").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(50);
   const box = await page.locator("#main-chart").boundingBox();
   await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.5);
   await page.waitForTimeout(50);
@@ -364,7 +400,24 @@ try {
         `[${vpName} ${w}x${h}] Horizontal overflow on ${route}: scrollWidth=${overflow.scrollW} > innerWidth=${overflow.innerW}`
       );
       await assertCleanSvgGeometry(page, `${vpName}:${route}`);
+      if (vpName === "mobile" && route === "#global") {
+        const navHeights = await page.evaluate(() => ({
+          paradox: document.querySelector("#paradox-horizon-toggle")?.getBoundingClientRect().height || 0,
+          navPills: document.querySelector(".obs-nav-pills")?.getBoundingClientRect().height || 0,
+        }));
+        assert.ok(navHeights.paradox > 0 && navHeights.paradox <= 48, `Expected single-row mobile GooeyNav (<= 48px), got ${navHeights.paradox}px`);
+        assert.ok(navHeights.navPills > 0 && navHeights.navPills <= 42, `Expected single-row mobile .obs-nav-pills (<= 42px), got ${navHeights.navPills}px`);
+      }
+      if (vpName === "mobile" && route.startsWith("#repo/")) {
+        const repoGroupH = await page.evaluate(() => document.querySelector("#repo-selector")?.getBoundingClientRect().height || 0);
+        assert.ok(repoGroupH > 0 && repoGroupH <= 46, `Expected single-row mobile #repo-selector (<= 46px), got ${repoGroupH}px`);
+      }
       if (vpName === "desktop") {
+        const leakedTokens = await page.evaluate(() => {
+          const txt = document.body.innerText || "";
+          return ["(ember)", "(nebula)", "(seafoam)", "n_left", "p_adj"].filter((t) => txt.includes(t));
+        });
+        assert.equal(leakedTokens.length, 0, `Leaked raw tokens in ${route}: ${leakedTokens.join(", ")}`);
         const overlap = await page.evaluate(() => {
           const panel = document.querySelector(".source-stack__panel").getBoundingClientRect();
           const activeScreen = document.querySelector(".observatory-screen:not(.hidden)").getBoundingClientRect();
@@ -409,6 +462,14 @@ try {
   await page.click("#drill-survival summary");
   await page.waitForSelector('#drill-survival[data-state="open"]');
   await page.waitForTimeout(380);
+  const hierarchyOk = await page.evaluate(() => {
+    const leadVal = parseFloat(getComputedStyle(document.querySelector(".paradox-figure-lead .paradox-val")).fontSize);
+    const subVal = parseFloat(getComputedStyle(document.querySelector(".paradox-figure:not(.paradox-figure-lead) .paradox-val")).fontSize);
+    const ecoCards = document.querySelectorAll("#drill-ecosystems .obs-card").length;
+    const langShiftW = document.querySelector("#lang-shifts-chart")?.getBoundingClientRect().width || 0;
+    return leadVal >= subVal * 1.35 && ecoCards <= 3 && langShiftW >= 650;
+  });
+  assert.equal(hierarchyOk, true, "Expected asymmetric focal hierarchy + full-width (>=650px) stacked charts");
   const drillOpenOk = await page.evaluate(() => {
     const el = document.querySelector("#drill-survival");
     const clip = el?.querySelector(".drill-clip");

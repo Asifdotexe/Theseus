@@ -4,29 +4,8 @@
  */
 
 import { fetchLanguages } from "./api.js";
-import { attachRubberSegment, initGooeyNav, initSmoothDrilldown } from "./ui.js";
-
-const COLORS = {
-  seafoam: "#9e3b24",
-  ember: "#7d5628",
-  nebula: "#234066",
-  ice: "#1a1612",
-  mist: "#544a3f",
-  frost: "#665b4e",
-  slate: "#4a4238",
-  coral: "#8c2f1a",
-  gold: "#946b2d",
-  mutedBar: "#b8b0a2",
-};
-
-const SERIES_PALETTE = [
-  COLORS.seafoam,
-  COLORS.ember,
-  COLORS.nebula,
-  COLORS.gold,
-  COLORS.coral,
-  COLORS.slate,
-];
+import { THEME as COLORS, SERIES_PALETTE } from "./theme.js";
+import { attachRubberSegment, initAccordionGroup, initGooeyNav } from "./ui.js";
 
 let sharedTooltip = null;
 function getTooltip() {
@@ -68,10 +47,10 @@ function styleAxis(g, { hideDomain = false } = {}) {
     .attr("fill", COLORS.mist)
     .style("font-family", "var(--font-mono)")
     .style("font-size", "11px");
-  g.selectAll("line").attr("stroke", "rgba(26, 22, 18, 0.14)");
+  g.selectAll("line").remove();
   const dom = g.selectAll("path.domain");
   if (hideDomain) dom.remove();
-  else dom.attr("stroke", "rgba(26, 22, 18, 0.16)");
+  else dom.attr("stroke", "rgba(26, 22, 18, 0.14)");
 }
 
 function addGrid(g, scale, span, { axis = "y", ticks = 5 } = {}) {
@@ -139,7 +118,7 @@ export function renderGlobalObservatory(root, indexData, telemetryData) {
       </div>
 
       <div class="paradox-figures">
-        <div class="paradox-figure">
+        <div class="paradox-figure paradox-figure-lead">
           <span class="paradox-q">Code still here after 1 year</span>
           <span class="paradox-val accent">${surv12}%</span>
           <span class="paradox-note">Median surviving share across cohorts</span>
@@ -232,11 +211,17 @@ export function renderGlobalObservatory(root, indexData, telemetryData) {
 
   if (curve[initIdx]) updateTriremeSplit(paradoxStage, curve[initIdx]);
 
-  // Lazy-render each drilldown only when opened, with smooth spring-grid disclosure
-  initSmoothDrilldown(root.querySelector("#drill-survival"), (body) => renderSurvivalTab(body, indexData));
-  initSmoothDrilldown(root.querySelector("#drill-ecosystems"), (body) => renderEcosystemsTab(body, telemetryData));
-  initSmoothDrilldown(root.querySelector("#drill-ai"), (body) => renderAiTab(body, telemetryData));
-  initSmoothDrilldown(root.querySelector("#drill-retention"), (body) => renderRetentionTab(body, telemetryData));
+  // Lazy-render each drilldown only when opened, with WAI-ARIA Accordion choreography
+  const drillMap = {
+    "drill-survival": (body) => renderSurvivalTab(body, indexData),
+    "drill-ecosystems": (body) => renderEcosystemsTab(body, telemetryData),
+    "drill-ai": (body) => renderAiTab(body, telemetryData),
+    "drill-retention": (body) => renderRetentionTab(body, telemetryData),
+  };
+  initAccordionGroup(root, ".obs-drilldown", {
+    multiple: true,
+    onFirstOpen: (body, el) => drillMap[el.id]?.(body),
+  });
 }
 
 /* ---------------- FOCAL VISUAL: SHIP ENGRAVING AS LIVE PLANK SPLIT ---------------- */
@@ -336,6 +321,7 @@ function renderSurvivalTab(container, indexData) {
         xKey: "age_months",
         yKey: "survival",
         xLabel: "Months since line was written",
+        yLabel: "Surviving lines (%)",
         yFormat: (v) => `${Math.round(v * 100)}%`,
         yDomain: [0, 1],
         maxX: 120,
@@ -422,9 +408,9 @@ function getSurvivalSeries(indexData, group) {
 
 function drawMultiLineChart(container, seriesList, opts) {
   const d3 = window.d3;
-  const W = 880;
-  const H = 352;
-  const m = { top: 24, right: opts.endLabels ? 124 : 32, bottom: 46, left: 56 };
+  const W = 840;
+  const H = 340;
+  const m = { top: 24, right: opts.endLabels ? 128 : 28, bottom: 48, left: opts.yLabel ? 68 : 54 };
   const iw = W - m.left - m.right;
   const ih = H - m.top - m.bottom;
 
@@ -440,7 +426,7 @@ function drawMultiLineChart(container, seriesList, opts) {
   }
 
   const x = d3.scaleLinear().domain(d3.extent(allPts, (d) => d[opts.xKey])).range([0, iw]);
-  const y = d3.scaleLinear().domain(opts.yDomain || [0, d3.max(allPts, (d) => d[opts.yKey]) * 1.12]).range([ih, 0]);
+  const y = d3.scaleLinear().domain(opts.yDomain || [0, d3.max(allPts, (d) => d[opts.yKey]) * 1.14]).range([ih, 0]);
 
   addGrid(g, y, iw, { axis: "y", ticks: 5 });
   if (opts.refY != null) {
@@ -456,26 +442,46 @@ function drawMultiLineChart(container, seriesList, opts) {
     }
   }
 
-  g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(8)).call(styleAxis);
-  g.append("g").call(d3.axisLeft(y).ticks(5).tickFormat(opts.yFormat || ((d) => d))).call((ax) => styleAxis(ax, { hideDomain: true }));
+  g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(8).tickPadding(10)).call(styleAxis);
+  g.append("g").call(d3.axisLeft(y).ticks(5).tickPadding(10).tickFormat(opts.yFormat || ((d) => d))).call((ax) => styleAxis(ax, { hideDomain: true }));
 
   if (opts.xLabel) {
     g.append("text")
       .attr("x", iw / 2)
-      .attr("y", ih + 38)
+      .attr("y", ih + 40)
       .attr("text-anchor", "middle")
       .attr("fill", COLORS.frost)
       .style("font-size", "11px")
       .text(opts.xLabel);
   }
+  if (opts.yLabel) {
+    g.append("text")
+      .attr("class", "swd-y-label")
+      .attr("transform", "rotate(-90)")
+      .attr("x", -ih / 2)
+      .attr("y", -50)
+      .attr("text-anchor", "middle")
+      .attr("fill", COLORS.frost)
+      .style("font-size", "11px")
+      .text(opts.yLabel);
+  }
+
+  const cursorLine = g.append("line")
+    .attr("y1", 0).attr("y2", ih)
+    .attr("stroke", "rgba(26, 22, 18, 0.2)").attr("stroke-dasharray", "3,3")
+    .style("opacity", 0).style("pointer-events", "none");
 
   const line = d3.line().x((d) => x(d[opts.xKey])).y((d) => y(d[opts.yKey])).curve(d3.curveMonotoneX);
+  const area = d3.area().x((d) => x(d[opts.xKey])).y0(ih).y1((d) => y(d[opts.yKey])).curve(d3.curveMonotoneX);
   const endpoints = [];
 
-  seriesList.forEach((s) => {
+  seriesList.forEach((s, idx) => {
     const pts = s.data.filter((d) => opts.maxX == null || d[opts.xKey] <= opts.maxX);
     if (!pts.length) return;
-    g.append("path").datum(pts).attr("fill", "none").attr("stroke", s.color).attr("stroke-width", 2.2).attr("d", line);
+    if (opts.areaFill && idx < 2) {
+      g.append("path").datum(pts).attr("fill", s.color).attr("fill-opacity", 0.07).attr("d", area);
+    }
+    g.append("path").datum(pts).attr("fill", "none").attr("stroke", s.color).attr("stroke-width", 2.25).attr("d", line);
     const last = pts[pts.length - 1];
     endpoints.push({ x: x(last[opts.xKey]), y: y(last[opts.yKey]), val: last[opts.yKey], label: s.label.split(" ")[0], color: s.color });
     g.selectAll(null)
@@ -486,9 +492,18 @@ function drawMultiLineChart(container, seriesList, opts) {
       .attr("cy", (d) => y(d[opts.yKey]))
       .attr("r", 3.5)
       .attr("fill", s.color)
+      .attr("stroke", COLORS.surface)
+      .attr("stroke-width", 1.2)
       .style("cursor", "crosshair")
-      .on("mousemove", (event, d) => showTip(event, opts.tooltipHtml(d, s)))
-      .on("mouseleave", hideTip);
+      .on("mousemove", (event, d) => {
+        const cx = x(d[opts.xKey]);
+        cursorLine.attr("x1", cx).attr("x2", cx).style("opacity", 1);
+        showTip(event, opts.tooltipHtml(d, s));
+      })
+      .on("mouseleave", () => {
+        cursorLine.style("opacity", 0);
+        hideTip();
+      });
   });
 
   if (opts.endLabels && endpoints.length) {
@@ -514,7 +529,7 @@ function drawMultiLineChart(container, seriesList, opts) {
 /* ---------------- DRILLDOWN 2: ECOSYSTEMS & MIGRATIONS ---------------- */
 function renderEcosystemsTab(container, telemetry) {
   container.innerHTML = `
-    <div class="obs-grid-2">
+    <div class="obs-chart-stack">
       <div class="obs-card">
         <h3 class="obs-card-title" id="lang-shifts-title">Language Share Shifts (${telemetry.window?.prev_label || "2025"} → ${telemetry.window?.curr_label || "2026"})</h3>
         <p class="obs-card-sub">Question: Which languages gained or lost share of total lines (percentage points)?</p>
@@ -532,7 +547,7 @@ function renderEcosystemsTab(container, telemetry) {
         <div id="dep-bloat-chart"></div>
       </div>
 
-      <div class="obs-card full-span">
+      <div class="obs-card">
         <div class="obs-card-head">
           <div>
             <h3 class="obs-card-title" id="migrations-title">Tooling Migrations</h3>
@@ -548,8 +563,10 @@ function renderEcosystemsTab(container, telemetry) {
         <div id="migrations-legend" class="obs-chart-legend"></div>
         <div id="migrations-chart"></div>
       </div>
+    </div>
 
-      <div class="obs-card">
+    <div class="obs-grid-2 obs-ledger">
+      <div>
         <h3 class="obs-card-title">Most Common Packages</h3>
         <div class="explorer-table-wrap" style="margin-top:12px">
           <table class="explorer-table">
@@ -561,7 +578,7 @@ function renderEcosystemsTab(container, telemetry) {
         </div>
       </div>
 
-      <div class="obs-card">
+      <div>
         <h3 class="obs-card-title">Fastest Growing Packages</h3>
         <div class="explorer-table-wrap" style="margin-top:12px">
           <table class="explorer-table">
@@ -603,7 +620,9 @@ function renderEcosystemsTab(container, telemetry) {
       xKey: "x",
       yKey: "y",
       xLabel: "Snapshot year",
+      yLabel: "Direct dependencies",
       yDomain: [0, (window.d3.max(bloat, (d) => d.mean_pkgs) || 100) * 1.15],
+      areaFill: true,
       endLabels: true,
       tooltipHtml: (pt, s) => `<strong>${s.label} (${pt.snap_year})</strong><br>Median: ${pt.median_pkgs} pkgs<br>Mean: ${pt.mean_pkgs} pkgs`,
     }
@@ -632,6 +651,7 @@ function renderEcosystemsTab(container, telemetry) {
       xKey: "snap_year",
       yKey: "count",
       xLabel: "Snapshot year",
+      yLabel: "Repositories",
       endLabels: true,
       tooltipHtml: (pt, s) => `<strong>${s.label}</strong> (${pt.snap_year})<br>Repos: ${pt.count.toLocaleString()}`,
     });
@@ -663,9 +683,9 @@ function drawLanguageShifts(container, calloutEl, shifts) {
     calloutEl.innerHTML = `<div class="obs-callout"><strong>Outlier (HTML):</strong> ${htmlOutlier.outlier_note || "Driven by single-repo halfrost/LeetCode-Go static output."}</div>`;
   }
 
-  const W = 500;
-  const H = 336;
-  const m = { top: 14, right: 20, bottom: 20, left: 98 };
+  const W = 840;
+  const H = 370;
+  const m = { top: 14, right: 28, bottom: 20, left: 112 };
   const iw = W - m.left - m.right;
   const ih = H - m.top - m.bottom;
 
@@ -717,17 +737,7 @@ function renderAiTab(container, telemetry) {
   const surgeRows = (ai.monthly_surge || []).map((d, i) => ({ ...d, idx: i }));
   const peakCo = surgeRows.reduce((m, d) => Math.max(m, d.coauthor_pct || 0), 0);
   container.innerHTML = `
-    <div class="obs-grid-2">
-      <div class="obs-card">
-        <h3 class="obs-card-title">Bot commits averaged ${telemetry.bot_share_avg?.curr_avg ?? "--"}% in ${telemetry.window?.curr_label || "2026"} vs. ${telemetry.bot_share_avg?.prev_avg ?? "--"}%</h3>
-        <p class="obs-card-sub">Question: How much monthly commit volume comes from automated bots?</p>
-        <div class="obs-chart-legend" style="margin-top:8px">
-          <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.frost}"></span>${telemetry.window?.prev_label || "2025"}</span>
-          <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.seafoam}"></span>${telemetry.window?.curr_label || "2026"}</span>
-        </div>
-        <div id="bot-share-chart"></div>
-      </div>
-
+    <div class="obs-chart-stack">
       <div class="obs-card">
         <h3 class="obs-card-title">AI co-authored commits reached ${peakCo.toFixed(1)}% at peak</h3>
         <p class="obs-card-sub">Question: How fast did explicit AI co-authoring and autonomous bots grow? (2025–2026)</p>
@@ -736,6 +746,16 @@ function renderAiTab(container, telemetry) {
           <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.nebula}"></span>Autonomous AI bots</span>
         </div>
         <div id="ai-surge-chart"></div>
+      </div>
+
+      <div class="obs-card">
+        <h3 class="obs-card-title">Bot commits averaged ${telemetry.bot_share_avg?.curr_avg ?? "--"}% in ${telemetry.window?.curr_label || "2026"} vs. ${telemetry.bot_share_avg?.prev_avg ?? "--"}%</h3>
+        <p class="obs-card-sub">Question: How much monthly commit volume comes from automated bots?</p>
+        <div class="obs-chart-legend" style="margin-top:8px">
+          <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.frost}"></span>${telemetry.window?.prev_label || "2025"}</span>
+          <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.seafoam}"></span>${telemetry.window?.curr_label || "2026"}</span>
+        </div>
+        <div id="bot-share-chart"></div>
       </div>
 
       <div class="obs-card">
@@ -753,12 +773,12 @@ function renderAiTab(container, telemetry) {
         </div>
         <div id="ai-lang-era-chart"></div>
       </div>
+    </div>
 
-      <div class="obs-card full-span">
-        <h3 class="obs-card-title">Commit Hygiene by AI Tier</h3>
-        <p class="obs-card-sub">Question: Do high-AI tiers show different burst, conventional, weekend, or revert patterns?</p>
-        <div id="ai-hygiene-grid" class="obs-grid-2" style="margin-top:12px"></div>
-      </div>
+    <div class="obs-ledger">
+      <h3 class="obs-card-title">Commit Hygiene by AI Tier</h3>
+      <p class="obs-card-sub">Question: Do high-AI tiers show different burst, conventional, weekend, or revert patterns?</p>
+      <div id="ai-hygiene-grid" class="obs-grid-2" style="margin-top:12px"></div>
     </div>
   `;
 
@@ -769,7 +789,7 @@ function renderAiTab(container, telemetry) {
       { label: telemetry.window?.prev_label || "2025", color: COLORS.frost, data: botRows.map((d) => ({ x: d.idx, y: d.prev_pct, ...d })) },
       { label: telemetry.window?.curr_label || "2026", color: COLORS.seafoam, data: botRows.map((d) => ({ x: d.idx, y: d.curr_pct, ...d })) },
     ],
-    { xKey: "x", yKey: "y", xLabel: "Month index (Dec → Nov)", yFormat: (v) => `${v}%`, endLabels: true, endFormat: (v) => `${v}%`, tooltipHtml: (pt, s) => `<strong>${s.label} · ${pt.month}</strong><br>Bot share: ${pt.y}%` }
+    { xKey: "x", yKey: "y", xLabel: "Month index (Dec → Nov)", yLabel: "Bot commit share (%)", yFormat: (v) => `${v}%`, areaFill: true, endLabels: true, endFormat: (v) => `${v}%`, tooltipHtml: (pt, s) => `<strong>${s.label} · ${pt.month}</strong><br>Bot share: ${pt.y}%` }
   );
 
   drawMultiLineChart(
@@ -778,7 +798,7 @@ function renderAiTab(container, telemetry) {
       { label: "AI co-authored", color: COLORS.ember, data: surgeRows.map((d) => ({ x: d.idx, y: d.coauthor_pct, ...d })) },
       { label: "Autonomous bots", color: COLORS.nebula, data: surgeRows.map((d) => ({ x: d.idx, y: d.autonomous_bot_pct, ...d })) },
     ],
-    { xKey: "x", yKey: "y", xLabel: "Months (2025-01 → 2026-12)", yFormat: (v) => `${v}%`, endLabels: true, endFormat: (v) => `${v}%`, tooltipHtml: (pt, s) => `<strong>${s.label} (${pt.month})</strong><br>Share: ${pt.y}%` }
+    { xKey: "x", yKey: "y", xLabel: "Months (2025-01 → 2026-12)", yLabel: "AI commit share (%)", yFormat: (v) => `${v}%`, areaFill: true, endLabels: true, endFormat: (v) => `${v}%`, tooltipHtml: (pt, s) => `<strong>${s.label} (${pt.month})</strong><br>Share: ${pt.y}%` }
   );
 
   drawHorizontalBars(container.querySelector("#ai-agents-chart"), ai.agents_share || []);
@@ -803,9 +823,9 @@ function renderAiTab(container, telemetry) {
 function drawHorizontalBars(container, agents) {
   const d3 = window.d3;
   const rows = [...agents].sort((a, b) => a.share_pct - b.share_pct);
-  const W = 480;
-  const H = 260;
-  const m = { top: 10, right: 56, bottom: 16, left: 104 };
+  const W = 840;
+  const H = 290;
+  const m = { top: 12, right: 64, bottom: 18, left: 124 };
   const iw = W - m.left - m.right;
   const ih = H - m.top - m.bottom;
 
@@ -847,9 +867,9 @@ function drawHorizontalBars(container, agents) {
 
 function drawDumbbell(container, rows) {
   const d3 = window.d3;
-  const W = 480;
-  const H = 280;
-  const m = { top: 14, right: 42, bottom: 32, left: 98 };
+  const W = 840;
+  const H = 310;
+  const m = { top: 14, right: 48, bottom: 34, left: 112 };
   const iw = W - m.left - m.right;
   const ih = H - m.top - m.bottom;
 

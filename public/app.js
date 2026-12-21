@@ -10,6 +10,7 @@ import {
   processSnapshots,
 } from "./api.js";
 import { ChartRenderer } from "./chart.js";
+import { formatEraLabel } from "./theme.js";
 import { renderCorpusExplorer } from "./explore.js";
 import { renderGlobalObservatory } from "./global.js";
 import { renderMethodology } from "./methodology.js";
@@ -17,6 +18,7 @@ import {
   attachLegendHandlers,
   attachRubberSegment,
   hideError,
+  initHelpTooltips,
   initSourceStack,
   renderDependencies,
   renderFossils,
@@ -59,6 +61,7 @@ class TheseusObservatory {
 
     // Per-repo elements
     this.initSources();
+    initHelpTooltips();
     this.canvas = document.getElementById("main-chart");
     this.activityCanvas = document.getElementById("activity-strip");
     this.coreSamplePill = document.getElementById("core-sample-pill");
@@ -294,7 +297,13 @@ class TheseusObservatory {
       const meta = data.metadata || {};
       if (this.repoTitle) this.repoTitle.textContent = data.repo_id || slug;
       if (this.repoMetaBadge) {
-        this.repoMetaBadge.textContent = `${meta.primary_language || "Unknown"} · ${meta.era_cohort || ""} · ★ ${(meta.stargazer_count || 0).toLocaleString()} · ${meta.spdx_id || ""}`;
+        const spdx = meta.spdx_id && meta.spdx_id !== "NOASSERTION" ? meta.spdx_id : "";
+        this.repoMetaBadge.textContent = [
+          meta.primary_language || "Unknown",
+          formatEraLabel(meta.era_cohort),
+          `★ ${(meta.stargazer_count || 0).toLocaleString()}`,
+          spdx,
+        ].filter(Boolean).join(" · ");
       }
       if (this.repoSubtitle) {
         this.repoSubtitle.textContent = `Tracking ${currentData.length} monthly snapshots (${years[0] || "--"}–${years[years.length - 1] || "--"}).`;
