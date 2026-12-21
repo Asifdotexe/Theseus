@@ -1,39 +1,40 @@
 /**
- * theme.js - Shared Museum Limestone & Iron-Gall Ink design tokens for JS/D3 modules.
+ * theme.js - Shared Observatory Ephemeris design tokens for JS/D3 modules.
  */
 
 export const THEME = {
-  limestone: "#f6f1e7",
-  surface: "#fbf8f2",
-  surfaceRaised: "#ece4d5",
-  seafoam: "#9e3b24",
-  terracotta: "#9e3b24",
-  nebula: "#234066",
-  lapis: "#234066",
-  ember: "#7d5628",
-  sepia: "#7d5628",
-  ice: "#1a1612",
-  ink: "#1a1612",
-  mist: "#544a3f",
-  frost: "#665b4e",
-  slate: "#4a4238",
-  coral: "#8c2f1a",
-  gold: "#946b2d",
-  mutedBar: "#b8b0a2",
+  limestone: "#e7edf1",
+  surface: "#f8fafb",
+  surfaceRaised: "#d3dde4",
+  seafoam: "#a83224",
+  terracotta: "#a83224",
+  nebula: "#1f4a78",
+  lapis: "#1f4a78",
+  ember: "#7a4d16",
+  sepia: "#7a4d16",
+  ice: "#101b26",
+  ink: "#101b26",
+  mist: "#344653",
+  frost: "#4f6270",
+  slate: "#3d5266",
+  coral: "#b84630",
+  gold: "#825e15",
+  mutedBar: "#aab7c1",
   era: {
-    pre_2018: "#9e3b24",
-    "2018_2022": "#7d5628",
-    "2023_2026": "#234066",
+    pre_2018: "#a83224",
+    "2018_2022": "#7a4d16",
+    "2023_2026": "#1f4a78",
   },
 };
 
+// Alternating luminance: adjacent series differ >= 1.36:1 (end labels use series color as text, so all stay <= L 0.176 / >= 4.5:1 on surface).
 export const SERIES_PALETTE = [
   THEME.seafoam,
-  THEME.ember,
   THEME.nebula,
   THEME.gold,
-  THEME.coral,
   THEME.slate,
+  THEME.coral,
+  THEME.ember,
 ];
 
 export function formatEraLabel(era) {

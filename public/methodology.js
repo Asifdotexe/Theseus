@@ -120,13 +120,13 @@ function drawScorecard(container, hyps, hypAccordion) {
 
   g.append("g").attr("class", "swd-grid").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5).tickSize(-ih).tickFormat(""));
   g.selectAll(".swd-grid path.domain").remove();
-  g.selectAll(".swd-grid line").attr("stroke", "rgba(26, 22, 18, 0.08)").attr("stroke-dasharray", "2,3");
+  g.selectAll(".swd-grid line").attr("stroke", "rgba(16, 27, 38, 0.08)").attr("stroke-dasharray", "2,3");
 
   g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5));
   g.append("g").call(d3.axisLeft(y));
   g.selectAll(".tick text, .domain, .tick line")
     .attr("fill", THEME.mist)
-    .attr("stroke", "rgba(31, 27, 22, 0.15)");
+    .attr("stroke", "rgba(16, 27, 38, 0.15)");
 
   g.append("line")
     .attr("x1", x(0))

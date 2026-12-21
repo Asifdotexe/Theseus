@@ -28,6 +28,38 @@ for (const file of ["style.css", "global.js", "explore.js", "methodology.js", "c
   assert.equal(greenHits.length, 0, `Leftover green/teal color in ${file}: ${greenHits.join(", ")}`);
 }
 
+// Pre-observatory palette, bounce easing, and gooey overlay regression guard.
+// Every literal below must FAIL if the old identity/behavior is reintroduced.
+const OLD_LEFTOVERS = [
+  "#f6f1e7", "#fbf8f2", "#ece4d5", "#1a1612", "#2b241d", "#234066", "#9e3b24",
+  "#7d5628", "#544a3f", "#665b4e", "#8c2f1a", "#946b2d", "#b8b0a2",
+  "#f8d7da", "#721c24",
+  "rgba(31, 27, 22", "rgba(26, 22, 18", "rgba(158, 59, 36",
+  "rgba(155, 68, 35", "rgba(140, 52, 21",
+  "cubic-bezier(0.34", "gooey-nav__list--active",
+];
+const oldHits = [];
+for (const file of ["style.css", "theme.js", "ui.js", "app.js", "chart.js", "explore.js", "global.js", "methodology.js", "index.html"]) {
+  const txt = fs.readFileSync(path.join("public", file), "utf8");
+  for (const bad of OLD_LEFTOVERS) {
+    if (txt.includes(bad)) oldHits.push(`${file} :: ${bad}`);
+  }
+}
+assert.equal(oldHits.length, 0, `Leftover pre-observatory tokens/easing/overlay:\n${oldHits.join("\n")}`);
+
+// Heading balance rule must exist on the shared hero title selector.
+assert.match(
+  cssText,
+  /\.hero \.title\s*\{[^}]*text-wrap:\s*balance/s,
+  "Expected `text-wrap: balance` on `.obs-header h1, .hero .title` rule"
+);
+// Calm easing must drive the rubber indicator (bounce removed).
+assert.match(
+  cssText,
+  /\.rubber-indicator\s*\{[^}]*var\(--ease-out\)/s,
+  "Expected .rubber-indicator transition to use var(--ease-out)"
+);
+
 const CHROME_CANDIDATES = [
   "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
@@ -133,7 +165,7 @@ try {
   assert.ok(!/JetBrains Mono/i.test(typographyCheck.bodyFont), `Expected serif body prose, got ${typographyCheck.bodyFont}`);
   assert.equal(typographyCheck.globalMaxW, "840px", `Expected 840px essay column, got ${typographyCheck.globalMaxW}`);
 
-  // WCAG AA contrast check (>= 4.5:1) on Museum Limestone palette
+  // WCAG AA contrast check (>= 4.5:1) on Observatory Ephemeris palette
   const contrastReport = await page.evaluate(() => {
     const parseRgb = (str) => {
       const m = str.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
@@ -165,7 +197,7 @@ try {
       lapis: Math.round(ratio(lapis, bg) * 100) / 100,
     };
   });
-  console.log("WCAG contrast ratios on #f7f4ee:", JSON.stringify(contrastReport));
+  console.log("WCAG contrast ratios (live canvas):", JSON.stringify(contrastReport));
   for (const [role, val] of Object.entries(contrastReport)) {
     assert.ok(val >= 4.5, `WCAG AA failed for ${role}: ${val} < 4.5`);
   }
@@ -493,17 +525,72 @@ try {
     const canvas = nav?.querySelector(".gooey-nav__canvas");
     const fallback = nav?.querySelector(".gooey-nav__fallback");
     const overlay = nav?.querySelector(".gooey-nav__list--active");
-    const active = nav?.querySelector('.gooey-nav__item[data-active] .horizon-btn')?.dataset.months;
+    const items = nav?.querySelectorAll(".gooey-nav__item") || [];
+    const labels = nav?.querySelectorAll(".gooey-nav__item .gooey-nav__link, .gooey-nav__item .horizon-btn") || [];
+    const active = nav?.querySelector('.gooey-nav__item[data-active] .gooey-nav__link, .gooey-nav__item[data-active] .horizon-btn')?.dataset.months;
+    const activeVisible = (() => {
+      const el = nav?.querySelector('.gooey-nav__item[data-active]');
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
+    })();
     return {
       framed: Boolean(nav?.classList.contains("gooey-nav--framed")),
       mode: canvas && getComputedStyle(canvas).display !== "none" ? "webgl2" : fallback && getComputedStyle(fallback).display !== "none" ? "fallback" : "none",
-      hasClip: Boolean(overlay?.style.clipPath),
+      hasOverlay: Boolean(overlay),
+      itemCount: items.length,
+      labelCount: labels.length,
       active,
+      activeVisible,
     };
   });
   assert.equal(rGooey.framed, true, "Expected #paradox-horizon-toggle to be .gooey-nav--framed");
   assert.ok(rGooey.mode === "webgl2" || rGooey.mode === "fallback", `Invalid GooeyNav mode: ${rGooey.mode}`);
-  assert.equal(rGooey.hasClip, true, "Expected GooeyNav active overlay clip-path");
+  assert.equal(rGooey.hasOverlay, false, "Duplicate .gooey-nav__list--active overlay must not exist");
+  assert.equal(rGooey.itemCount, 5, `Expected 5 timeline horizon items, got ${rGooey.itemCount}`);
+  assert.equal(rGooey.labelCount, rGooey.itemCount, `Expected one visible label per item, got ${rGooey.labelCount}/${rGooey.itemCount}`);
+  assert.ok(rGooey.active, "Expected an active horizon item");
+  assert.equal(rGooey.activeVisible, true, "Active horizon label must be visible");
+
+  // Observatory palette + hero heading balance (runtime)
+  const paletteAndBalance = await page.evaluate(() => {
+    const bodyBg = getComputedStyle(document.body).backgroundColor;
+    const h1 = document.querySelector("#screen-global .obs-header h1");
+    const h1Color = h1 ? getComputedStyle(h1).color : null;
+    let balanced = null;
+    let lineCount = null;
+    if (h1) {
+      const walker = document.createTreeWalker(h1, NodeFilter.SHOW_TEXT);
+      const lines = new Map();
+      let node;
+      while ((node = walker.nextNode())) {
+        const text = node.nodeValue;
+        for (let i = 0; i < text.length; i++) {
+          if (/\s/.test(text[i])) continue;
+          const r = document.createRange();
+          r.setStart(node, i);
+          r.setEnd(node, i + 1);
+          const rect = r.getBoundingClientRect();
+          if (rect.width === 0 && rect.height === 0) continue;
+          const key = Math.round(rect.top / 4) * 4;
+          if (!lines.has(key)) lines.set(key, []);
+          lines.get(key).push(rect.width);
+        }
+      }
+      const tops = [...lines.keys()].sort((a, b) => a - b);
+      lineCount = tops.length;
+      if (tops.length >= 2) {
+        const widths = tops.map((t) => lines.get(t).reduce((s, w) => s + w, 0));
+        balanced = widths[widths.length - 1] >= widths[0] * 0.55;
+      } else {
+        balanced = true;
+      }
+    }
+    return { bodyBg, h1Color, balanced, lineCount };
+  });
+  assert.equal(paletteAndBalance.bodyBg, "rgb(231, 237, 241)", `Expected --abyss #e7edf1 body background, got ${paletteAndBalance.bodyBg}`);
+  assert.equal(paletteAndBalance.h1Color, "rgb(16, 27, 38)", `Expected hero h1 --ice #101b26, got ${paletteAndBalance.h1Color}`);
+  assert.equal(paletteAndBalance.balanced, true, `Hero h1 lines unbalanced (lines=${paletteAndBalance.lineCount})`);
   const rSurv = await assertRubberAligned(page, "#survival-group-toggle", "survival");
   const rMig = await assertRubberAligned(page, "#migration-eco-tabs", "migrations");
 

@@ -219,7 +219,7 @@ export class ChartRenderer {
       .tickSize(-width);
 
     const yGroup = g.append("g").attr("class", "axis-y").call(yAxis);
-    yGroup.selectAll(".tick line").attr("stroke", "rgba(31, 27, 22, 0.12)").attr("stroke-dasharray", "3,3").attr("stroke-opacity", 0.7);
+    yGroup.selectAll(".tick line").attr("stroke", "rgba(16, 27, 38, 0.12)").attr("stroke-dasharray", "3,3").attr("stroke-opacity", 0.7);
     yGroup.selectAll("text").attr("x", -10).attr("fill", THEME.mist).attr("font-size", "10px").attr("font-family", "inherit");
     yGroup.select(".domain").remove();
 
@@ -230,8 +230,8 @@ export class ChartRenderer {
 
     const xGroup = g.append("g").attr("class", "axis-x").attr("transform", `translate(0,${height})`).call(xAxis);
     xGroup.selectAll("text").attr("y", 15).attr("fill", THEME.mist).attr("font-size", "11px").attr("letter-spacing", "0.05em").attr("font-family", "inherit");
-    xGroup.select(".domain").attr("stroke", "rgba(31, 27, 22, 0.15)");
-    xGroup.selectAll(".tick line").attr("stroke", "rgba(31, 27, 22, 0.15)");
+    xGroup.select(".domain").attr("stroke", "rgba(16, 27, 38, 0.15)");
+    xGroup.selectAll(".tick line").attr("stroke", "rgba(16, 27, 38, 0.15)");
 
     g.append("text")
       .attr("class", "axis-label")
@@ -284,7 +284,7 @@ export class ChartRenderer {
       .attr("y", (d) => yCommits(d.commits_in_month || 0))
       .attr("width", barW)
       .attr("height", (d) => Math.max(0, ih - yCommits(d.commits_in_month || 0)))
-      .attr("fill", "rgba(31, 27, 22, 0.25)");
+      .attr("fill", "rgba(16, 27, 38, 0.25)");
 
     // Bot commits overlay
     g.selectAll(".act-bot")
@@ -340,14 +340,14 @@ export class ChartRenderer {
     const yAxis = d3.axisLeft(yCommits).ticks(3).tickFormat((v) => Math.round(v));
     const yG = g.append("g").call(yAxis);
     yG.selectAll("text").attr("fill", THEME.mist).attr("font-size", "9px");
-    yG.selectAll("path, line").attr("stroke", "rgba(26, 22, 18, 0.15)");
+    yG.selectAll("path, line").attr("stroke", "rgba(16, 27, 38, 0.15)");
 
     this.stripScrubber = g
       .append("line")
       .attr("class", "strip-scrubber-line hidden")
       .attr("y1", 0)
       .attr("y2", ih)
-      .attr("stroke", "rgba(158, 59, 36, 0.75)")
+      .attr("stroke", "rgba(168, 50, 36, 0.75)")
       .attr("stroke-width", 1.2);
 
     // Bidirectional Activity Ribbon scrub + proximity highlight on #activity-strip
@@ -358,7 +358,7 @@ export class ChartRenderer {
     const highlightStripIdx = (idx) => {
       actBars.attr("fill", (_d, i) => {
         const dist = Math.abs(i - idx);
-        return dist === 0 ? THEME.terracotta : dist <= 3 ? THEME.sepia : "rgba(26, 22, 18, 0.25)";
+        return dist === 0 ? THEME.terracotta : dist <= 3 ? THEME.sepia : "rgba(16, 27, 38, 0.25)";
       });
     };
 
@@ -383,7 +383,7 @@ export class ChartRenderer {
         if (self.onHover) self.onHover(d, snappedX + self.margin.left, null, chosenIdx);
       })
       .on("mouseleave.strip", () => {
-        actBars.attr("fill", "rgba(26, 22, 18, 0.25)");
+        actBars.attr("fill", "rgba(16, 27, 38, 0.25)");
         self.stripScrubber.classed("hidden", true);
         if (self.scrubber) self.scrubber.classed("hidden", true);
         if (self.onLeave) self.onLeave();
@@ -397,7 +397,7 @@ export class ChartRenderer {
       .attr("class", "scrubber-line hidden")
       .attr("y1", 0)
       .attr("y2", height)
-      .attr("stroke", "rgba(158, 59, 36, 0.65)")
+      .attr("stroke", "rgba(168, 50, 36, 0.65)")
       .attr("stroke-width", 1.2);
     this.scrubber = scrubber;
 

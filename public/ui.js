@@ -169,7 +169,7 @@ export class TooltipManager {
           <span class="tooltip-row-pct">${pct(foundationVal)}</span>
         </div>
         <div class="tooltip-row">
-          <span class="color-dot" style="background:#234066"></span>
+          <span class="color-dot" style="background:#1f4a78"></span>
           <span class="tooltip-row-label">Later Strata</span>
           <span class="tooltip-row-value">${refactoredVal.toLocaleString()}</span>
           <span class="tooltip-row-pct">${pct(refactoredVal)}</span>
@@ -353,8 +353,8 @@ export function renderLegend(legendEl, years, vizMode) {
   const items =
     vizMode === "identity"
       ? [
-          { label: "Original Code", color: "#9e3b24" },
-          { label: "Refactored", color: "#234066" },
+          { label: "Original Code", color: "#a83224" },
+          { label: "Refactored", color: "#1f4a78" },
         ]
       : years.map((y) => ({
           label: y,
@@ -652,7 +652,7 @@ export function enhanceGlideSelect(selectEl) {
 }
 
 /**
- * Vanilla port of ReactBits <SourceStack /> in Museum Limestone & Iron-Gall Ink.
+ * Vanilla port of ReactBits <SourceStack /> in Observatory Ephemeris palette.
  * Persistent DOM marks + staggered spring choreography + popLayout dual-slide crossfade.
  */
 export function initSourceStack(container, sources, label = "Sources") {
@@ -842,15 +842,15 @@ export function initSourceStack(container, sources, label = "Sources") {
 }
 
 /**
- * Vanilla ES6 + WebGL2 port of ReactBits <GooeyNav /> for Aegean water erosion
+ * Vanilla ES6 + WebGL2 port of ReactBits <GooeyNav /> for ephemeris timeline tabs
  * on #paradox-horizon-toggle (zero React dependencies, 2D fallback included).
  */
 export function initGooeyNav(container, {
   initialActiveIndex = 0,
   onChange,
-  pillColor = "#234066",
-  tints = ["#234066", "#385c8a", "#1a304d"],
-  hoverColor = "rgba(35, 64, 102, 0.09)",
+  pillColor = "#1f4a78",
+  tints = ["#1f4a78", "#2f669c", "#14385e"],
+  hoverColor = "rgba(31, 74, 120, 0.09)",
   animationTime = 560,
   particleCount = 15,
   timeVariance = 240,
@@ -876,33 +876,26 @@ export function initGooeyNav(container, {
       const p = rgba[1].split(",").map((n) => parseFloat(n));
       return [p[0] / 255, p[1] / 255, p[2] / 255, p[3] ?? 1];
     }
-    return [0.137, 0.251, 0.4, 1];
+    return [0.122, 0.29, 0.471, 1];
   };
   const clamp01 = (v) => Math.min(1, Math.max(0, v));
   const travelEase = (t) => { const x = clamp01(t); return x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2; };
   const bezier = (a, b, c, d, t) => { const u = 1 - t; return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d; };
-  const pillPath = (x, y, w, h) => {
-    if (w <= 0.5 || h <= 0.5) return "";
-    const r = Math.min(w, h) / 2;
-    return `M${x + r},${y}H${x + w - r}A${r},${r} 0 0 1 ${x + w},${y + r}V${y + h - r}A${r},${r} 0 0 1 ${x + w - r},${y + h}H${x + r}A${r},${r} 0 0 1 ${x},${y + h - r}V${y + r}A${r},${r} 0 0 1 ${x + r},${y}Z`;
-  };
 
   container.classList.add("gooey-nav", "gooey-nav--sm", "gooey-nav--framed");
   container.style.setProperty("--gn-pill", pillColor);
-  container.style.setProperty("--gn-active-ink", "#fbf8f2");
+  container.style.setProperty("--gn-active-ink", "#ffffff");
   container.innerHTML = `
     <div class="gooey-nav__stage">
       <canvas class="gooey-nav__canvas" aria-hidden="true"></canvas>
       <span class="gooey-nav__fallback" aria-hidden="true"></span>
       <ul class="gooey-nav__list"></ul>
-      <ul class="gooey-nav__list gooey-nav__list--active" aria-hidden="true"></ul>
     </div>`;
 
   const stage = container.querySelector(".gooey-nav__stage");
   const canvas = container.querySelector(".gooey-nav__canvas");
   const fallback = container.querySelector(".gooey-nav__fallback");
   const list = container.querySelector(".gooey-nav__list");
-  const overlay = container.querySelector(".gooey-nav__list--active");
 
   buttons.forEach((btn, i) => {
     btn.classList.add("gooey-nav__link");
@@ -912,14 +905,6 @@ export function initGooeyNav(container, {
     if (i === initialActiveIndex) li.setAttribute("data-active", "");
     li.appendChild(btn);
     list.appendChild(li);
-
-    const ovLi = document.createElement("li");
-    ovLi.className = "gooey-nav__item";
-    const span = document.createElement("span");
-    span.className = "gooey-nav__link";
-    span.textContent = btn.textContent;
-    ovLi.appendChild(span);
-    overlay.appendChild(ovLi);
   });
 
   const VERTEX = `#version 300 es\nin vec2 aPosition;\nvoid main(){gl_Position=vec4(aPosition,0.0,1.0);}`;
@@ -1009,41 +994,6 @@ void main(){
     });
   };
 
-  const trace = (boxes, blobs, smooth) => {
-    const field = (x, y) => {
-      let d = 1e5;
-      const merge = (v) => { const h = clamp01(0.5 + (0.5 * (v - d)) / smooth); d = v + (d - v) * h - smooth * h * (1 - h); };
-      for (const b of boxes) {
-        const r = Math.min(b.hw, b.hh);
-        const qx = Math.abs(x - b.cx) - b.hw + r;
-        const qy = Math.abs(y - b.cy) - b.hh + r;
-        merge(Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r);
-      }
-      for (const bl of blobs) {
-        const px = x - bl.x, py = y - bl.y, bx = -bl.tx, by = -bl.ty, span = bx * bx + by * by;
-        const h = span > 0.0001 ? clamp01((px * bx + py * by) / span) : 0;
-        const v = Math.hypot(px - bx * h, py - by * h) - bl.r;
-        if (v <= d + smooth) merge(v);
-      }
-      return d;
-    };
-    const step = 2, parts = [];
-    for (let y = 0; y < view.height; y += 1) {
-      let prev = field(0, y + 0.5), start = prev < 0 ? 0 : null;
-      for (let x = step; x <= view.width + step; x += step) {
-        const v = field(Math.min(x, view.width), y + 0.5);
-        if ((prev < 0) !== (v < 0)) {
-          const cross = x - step + (step * prev) / (prev - v);
-          if (v < 0) start = cross;
-          else if (start !== null) { parts.push(`M${start.toFixed(1)},${y}H${cross.toFixed(1)}V${y + 1}H${start.toFixed(1)}Z`); start = null; }
-        }
-        prev = v;
-      }
-      if (start !== null) parts.push(`M${start.toFixed(1)},${y}H${view.width}V${y + 1}H${start.toFixed(1)}Z`);
-    }
-    return parts.join("");
-  };
-
   const pillState = (idx) => {
     if (!pills.has(idx)) pills.set(idx, { mass: 0, scale: 0, velocity: 0, outgoing: 0 });
     return pills.get(idx);
@@ -1104,14 +1054,6 @@ void main(){
       const spd = Math.hypot(d.vx, d.vy), len = Math.min(r * 1.1, spd * 0.018);
       blobs.push({ x: d.x, y: d.y, r, tx: spd > 0.01 ? (d.vx / spd) * len : 0, ty: spd > 0.01 ? (d.vy / spd) * len : 0, tint: d.tint });
     }
-    if (boxes.length === 1 && !blobs.length) {
-      const b = boxes[0];
-      overlay.style.clipPath = `path('${pillPath(b.cx - b.hw, b.cy - b.hh, b.hw * 2, b.hh * 2)}')`;
-    } else {
-      overlay.style.clipPath = `path('${trace(boxes, blobs, smooth) || "M0,0Z"}')`;
-    }
-    overlay.style.visibility = "visible";
-
     if (!pipeline || !gl) {
       const b = shapeBox(target, 1);
       if (b) { fallback.style.transform = `translate(${b.x.toFixed(2)}px,${b.y.toFixed(2)}px)`; fallback.style.width = `${b.w}px`; fallback.style.height = `${b.h}px`; }

@@ -50,7 +50,7 @@ function styleAxis(g, { hideDomain = false } = {}) {
   g.selectAll("line").remove();
   const dom = g.selectAll("path.domain");
   if (hideDomain) dom.remove();
-  else dom.attr("stroke", "rgba(26, 22, 18, 0.14)");
+  else dom.attr("stroke", "rgba(16, 27, 38, 0.14)");
 }
 
 function addGrid(g, scale, span, { axis = "y", ticks = 5 } = {}) {
@@ -63,7 +63,7 @@ function addGrid(g, scale, span, { axis = "y", ticks = 5 } = {}) {
   grid.call(gen);
   grid.selectAll("path.domain").remove();
   grid.selectAll("line")
-    .attr("stroke", "rgba(26, 22, 18, 0.08)")
+    .attr("stroke", "rgba(16, 27, 38, 0.08)")
     .attr("stroke-dasharray", "2,3");
   return grid;
 }
@@ -469,7 +469,7 @@ function drawMultiLineChart(container, seriesList, opts) {
 
   const cursorLine = g.append("line")
     .attr("y1", 0).attr("y2", ih)
-    .attr("stroke", "rgba(26, 22, 18, 0.2)").attr("stroke-dasharray", "3,3")
+    .attr("stroke", "rgba(16, 27, 38, 0.2)").attr("stroke-dasharray", "3,3")
     .style("opacity", 0).style("pointer-events", "none");
 
   const line = d3.line().x((d) => x(d[opts.xKey])).y((d) => y(d[opts.yKey])).curve(d3.curveMonotoneX);
