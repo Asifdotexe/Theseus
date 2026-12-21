@@ -156,17 +156,20 @@ try {
     const secondary = getComputedStyle(document.querySelector(".paradox-q")).color;
     const muted = getComputedStyle(document.querySelector(".paradox-note")).color;
     const accent = getComputedStyle(document.querySelector(".paradox-val.accent")).color;
+    const lapis = getComputedStyle(document.querySelector(".trireme-repl-label")).color;
     return {
       primary: Math.round(ratio(primary, bg) * 100) / 100,
       secondary: Math.round(ratio(secondary, bg) * 100) / 100,
       muted: Math.round(ratio(muted, bg) * 100) / 100,
       accent: Math.round(ratio(accent, bg) * 100) / 100,
+      lapis: Math.round(ratio(lapis, bg) * 100) / 100,
     };
   });
   console.log("WCAG contrast ratios on #f7f4ee:", JSON.stringify(contrastReport));
   for (const [role, val] of Object.entries(contrastReport)) {
     assert.ok(val >= 4.5, `WCAG AA failed for ${role}: ${val} < 4.5`);
   }
+  assert.ok(contrastReport.lapis >= 7.0, `WCAG AAA failed for lapis: ${contrastReport.lapis} < 7.0`);
 
   // Exclude background idle-prefetched repos-index.json from initial #global blocking payload
   let blockingBytes = 0;
@@ -188,6 +191,13 @@ try {
   // Drilldown 1: Survival
   await page.click("#drill-survival summary");
   await page.waitForSelector("#survival-chart svg path");
+  const swdCheck = await page.evaluate(() => {
+    const grids = document.querySelectorAll("#drill-survival .swd-grid line").length;
+    const labels = document.querySelectorAll("#drill-survival .swd-val-label").length;
+    const sub = document.querySelector("#survival-story-sub")?.textContent?.trim() || "";
+    return { grids, labels, hasQuestion: sub.startsWith("Question:") };
+  });
+  assert.ok(swdCheck.grids >= 4 && swdCheck.labels >= 2 && swdCheck.hasQuestion, `SWD check failed: ${JSON.stringify(swdCheck)}`);
   for (const grp of ["era", "language", "bulk", "category"]) {
     await page.click(`#survival-group-toggle button[data-group="${grp}"]`);
     await page.waitForSelector("#survival-chart svg path");
@@ -211,7 +221,7 @@ try {
 
   // Drilldown 4: Retention by size
   await page.click("#drill-retention summary");
-  await page.waitForSelector("#retention-slope-chart svg line");
+  await page.waitForSelector("#retention-slope-chart svg circle");
   await assertCleanSvgGeometry(page, "global:retention");
 
   // 2. #explore + <16ms filter/scatter check
@@ -391,10 +401,37 @@ try {
   // Reduced-motion context check
   // Rubber segment alignment across all 7 controls
   await page.goto(`${BASE_URL}/#global`, { waitUntil: "networkidle" });
+  await page.waitForSelector('#drill-survival[data-state="open"]');
   await page.click("#drill-survival summary");
-  await page.click("#drill-ecosystems summary");
+  await page.waitForSelector('#drill-survival[data-state="closed"]');
+  const drillClosedOk = await page.evaluate(() => document.querySelector("#drill-survival")?.open === false);
+  assert.equal(drillClosedOk, true, "Expected #drill-survival [open] to clear after smooth collapse");
+  await page.click("#drill-survival summary");
+  await page.waitForSelector('#drill-survival[data-state="open"]');
+  await page.waitForTimeout(380);
+  const drillOpenOk = await page.evaluate(() => {
+    const el = document.querySelector("#drill-survival");
+    const clip = el?.querySelector(".drill-clip");
+    return el?.open === true && clip?.getBoundingClientRect().height > 80;
+  });
+  assert.equal(drillOpenOk, true, "Expected #drill-survival to open smoothly with non-zero clip height");
   const rNav = await assertRubberAligned(page, ".obs-nav-pills", "nav");
-  const rHor = await assertRubberAligned(page, "#paradox-horizon-toggle", "horizon");
+  const rGooey = await page.evaluate(() => {
+    const nav = document.querySelector("#paradox-horizon-toggle");
+    const canvas = nav?.querySelector(".gooey-nav__canvas");
+    const fallback = nav?.querySelector(".gooey-nav__fallback");
+    const overlay = nav?.querySelector(".gooey-nav__list--active");
+    const active = nav?.querySelector('.gooey-nav__item[data-active] .horizon-btn')?.dataset.months;
+    return {
+      framed: Boolean(nav?.classList.contains("gooey-nav--framed")),
+      mode: canvas && getComputedStyle(canvas).display !== "none" ? "webgl2" : fallback && getComputedStyle(fallback).display !== "none" ? "fallback" : "none",
+      hasClip: Boolean(overlay?.style.clipPath),
+      active,
+    };
+  });
+  assert.equal(rGooey.framed, true, "Expected #paradox-horizon-toggle to be .gooey-nav--framed");
+  assert.ok(rGooey.mode === "webgl2" || rGooey.mode === "fallback", `Invalid GooeyNav mode: ${rGooey.mode}`);
+  assert.equal(rGooey.hasClip, true, "Expected GooeyNav active overlay clip-path");
   const rSurv = await assertRubberAligned(page, "#survival-group-toggle", "survival");
   const rMig = await assertRubberAligned(page, "#migration-eco-tabs", "migrations");
 
@@ -404,7 +441,7 @@ try {
   const rScale = await assertRubberAligned(page, "#scale-toggle", "scale");
   await page.click("#repo-selector .repo-btn:nth-child(2)");
   const rRepo = await assertRubberAligned(page, "#repo-selector", "repoSelector");
-  console.log("Rubber segment deltas (px):", JSON.stringify({ rNav, rHor, rSurv, rMig, rMode, rScale, rRepo }));
+  console.log("Rubber segment & GooeyNav:", JSON.stringify({ rNav, rGooey, rSurv, rMig, rMode, rScale, rRepo }));
 
   const pillBalance = await page.evaluate(() => {
     const panel = document.querySelector(".source-stack__panel").getBoundingClientRect();

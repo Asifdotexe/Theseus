@@ -78,8 +78,8 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
     <div id="exp-scatter-card" class="obs-card hidden" style="margin-bottom: 1.5rem">
       <div class="obs-card-head">
         <div>
-          <h2 class="obs-card-title">Corpus Map: Size vs. Mean Code Age</h2>
-          <p class="obs-card-sub">Log source lines (X) vs. mean age in years (Y), sized by stars. Click any dot to open its observatory.</p>
+          <h2 class="obs-card-title">Do larger repositories hold older code?</h2>
+          <p class="obs-card-sub">Question: How does codebase size (log source lines, X) relate to average line lifespan in years (Y)? Click any dot to inspect.</p>
         </div>
       </div>
       <div id="exp-scatter-chart"></div>
@@ -307,6 +307,11 @@ function buildScatterMapOnce(container, allRepos, onSelectRepo) {
     "2018_2022": "#7d5628",
     "2023_2026": "#234066",
   };
+
+  g.append("g").attr("class", "swd-grid").call(d3.axisLeft(y).ticks(5).tickSize(-iw).tickFormat(""));
+  g.append("g").attr("class", "swd-grid").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5).tickSize(-ih).tickFormat(""));
+  g.selectAll(".swd-grid path.domain").remove();
+  g.selectAll(".swd-grid line").attr("stroke", "rgba(26, 22, 18, 0.08)").attr("stroke-dasharray", "2,3");
 
   g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5, "~s"));
   g.append("g").call(d3.axisLeft(y).ticks(5));

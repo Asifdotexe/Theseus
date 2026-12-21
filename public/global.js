@@ -4,7 +4,7 @@
  */
 
 import { fetchLanguages } from "./api.js";
-import { attachRubberSegment } from "./ui.js";
+import { attachRubberSegment, initGooeyNav, initSmoothDrilldown } from "./ui.js";
 
 const COLORS = {
   seafoam: "#9e3b24",
@@ -16,6 +16,7 @@ const COLORS = {
   slate: "#4a4238",
   coral: "#8c2f1a",
   gold: "#946b2d",
+  mutedBar: "#b8b0a2",
 };
 
 const SERIES_PALETTE = [
@@ -62,12 +63,30 @@ function makeSvg(container, width, height) {
     .attr("preserveAspectRatio", "xMidYMid meet");
 }
 
-function styleAxis(g) {
+function styleAxis(g, { hideDomain = false } = {}) {
   g.selectAll("text")
     .attr("fill", COLORS.mist)
     .style("font-family", "var(--font-mono)")
     .style("font-size", "11px");
-  g.selectAll("path, line").attr("stroke", "rgba(31, 27, 22, 0.15)");
+  g.selectAll("line").attr("stroke", "rgba(26, 22, 18, 0.14)");
+  const dom = g.selectAll("path.domain");
+  if (hideDomain) dom.remove();
+  else dom.attr("stroke", "rgba(26, 22, 18, 0.16)");
+}
+
+function addGrid(g, scale, span, { axis = "y", ticks = 5 } = {}) {
+  const d3 = window.d3;
+  const grid = g.append("g").attr("class", "swd-grid");
+  const gen = axis === "y"
+    ? d3.axisLeft(scale).ticks(ticks).tickSize(-span).tickFormat("")
+    : d3.axisBottom(scale).ticks(ticks).tickSize(-span).tickFormat("");
+  if (axis === "x") grid.attr("transform", `translate(0,${span})`);
+  grid.call(gen);
+  grid.selectAll("path.domain").remove();
+  grid.selectAll("line")
+    .attr("stroke", "rgba(26, 22, 18, 0.08)")
+    .attr("stroke-dasharray", "2,3");
+  return grid;
 }
 
 export function renderGlobalObservatory(root, indexData, telemetryData) {
@@ -184,7 +203,6 @@ export function renderGlobalObservatory(root, indexData, telemetryData) {
   const curve = (overall.curve || []).filter((d) => d.age_months <= 120);
   const paradoxStage = root.querySelector("#paradox-bar");
   const horizonGroup = root.querySelector("#paradox-horizon-toggle");
-  const horizonRubber = attachRubberSegment(horizonGroup);
 
   const findNearestIdx = (months) => {
     let bestIdx = 0;
@@ -197,42 +215,28 @@ export function renderGlobalObservatory(root, indexData, telemetryData) {
   };
 
   const syncHorizonTab = (months) => {
-    horizonGroup.querySelectorAll(".horizon-btn").forEach((b) => {
-      b.classList.toggle("active", parseInt(b.dataset.months, 10) === months);
-    });
-    horizonRubber?.sync(true);
+    const btns = [...horizonGroup.querySelectorAll(".horizon-btn")];
+    const idx = btns.findIndex((b) => parseInt(b.dataset.months, 10) === months);
+    if (idx >= 0) horizonGooey?.go(idx, true);
   };
 
   const initIdx = findNearestIdx(12);
-  horizonGroup.addEventListener("click", (e) => {
-    const btn = e.target.closest(".horizon-btn");
-    if (!btn) return;
-    const months = parseInt(btn.dataset.months, 10);
-    const idx = findNearestIdx(months);
-    if (curve[idx]) {
-      updateTriremeSplit(paradoxStage, curve[idx]);
-      syncHorizonTab(months);
-    }
+  const horizonGooey = initGooeyNav(horizonGroup, {
+    initialActiveIndex: 1,
+    onChange: (_idx, btn) => {
+      const months = parseInt(btn.dataset.months, 10);
+      const idx = findNearestIdx(months);
+      if (curve[idx]) updateTriremeSplit(paradoxStage, curve[idx]);
+    },
   });
 
   if (curve[initIdx]) updateTriremeSplit(paradoxStage, curve[initIdx]);
 
-  // Lazy-render each drilldown only when opened
-  const rendered = new Set();
-  const setupDrill = (id, renderFn) => {
-    const el = root.querySelector(`#${id}`);
-    el.addEventListener("toggle", () => {
-      if (el.open && !rendered.has(id)) {
-        rendered.add(id);
-        renderFn(el.querySelector(".drill-body"));
-      }
-    });
-  };
-
-  setupDrill("drill-survival", (body) => renderSurvivalTab(body, indexData));
-  setupDrill("drill-ecosystems", (body) => renderEcosystemsTab(body, telemetryData));
-  setupDrill("drill-ai", (body) => renderAiTab(body, telemetryData));
-  setupDrill("drill-retention", (body) => renderRetentionTab(body, telemetryData));
+  // Lazy-render each drilldown only when opened, with smooth spring-grid disclosure
+  initSmoothDrilldown(root.querySelector("#drill-survival"), (body) => renderSurvivalTab(body, indexData));
+  initSmoothDrilldown(root.querySelector("#drill-ecosystems"), (body) => renderEcosystemsTab(body, telemetryData));
+  initSmoothDrilldown(root.querySelector("#drill-ai"), (body) => renderAiTab(body, telemetryData));
+  initSmoothDrilldown(root.querySelector("#drill-retention"), (body) => renderRetentionTab(body, telemetryData));
 }
 
 /* ---------------- FOCAL VISUAL: SHIP ENGRAVING AS LIVE PLANK SPLIT ---------------- */
@@ -269,7 +273,8 @@ function renderSurvivalTab(container, indexData) {
   container.innerHTML = `
     <div class="obs-card-head">
       <div>
-        <p class="obs-card-sub">Surviving share of lines by cohort age in months</p>
+        <h3 class="obs-card-title" id="survival-story-title">Tests outlast production source — but how much longer?</h3>
+        <p class="obs-card-sub" id="survival-story-sub">Question: Which file category survives longest? Share of lines still standing over 120 months.</p>
       </div>
       <div class="obs-pill-group" id="survival-group-toggle">
         <button class="obs-mini-btn active" data-group="category">File type</button>
@@ -291,6 +296,32 @@ function renderSurvivalTab(container, indexData) {
       indexData.by_language = langData.by_language || {};
     }
     const seriesList = getSurvivalSeries(indexData, group);
+    const titleEl = container.querySelector("#survival-story-title");
+    const subEl = container.querySelector("#survival-story-sub");
+    if (group === "category") {
+      const src = seriesList.find((s) => s.label === "Source")?.halfLife;
+      const tst = seriesList.find((s) => s.label === "Tests")?.halfLife;
+      titleEl.textContent = src && tst
+        ? `Tests hold a ${tst.toFixed(1)}m half-life vs. ${src.toFixed(1)}m for production source`
+        : "Tests outlast production source across 120 months";
+      subEl.textContent = "Question: Which file category survives longest? Share of original lines still standing by month.";
+    } else if (group === "era") {
+      const pre = seriesList[0]?.halfLife;
+      const ai = seriesList[1]?.halfLife;
+      titleEl.textContent = pre && ai
+        ? `Pre-LLM code holds a ${pre.toFixed(1)}m half-life vs. ${ai.toFixed(1)}m in AI-era repos`
+        : "Pre-LLM vs. AI-era code survival over time";
+      subEl.textContent = "Question: Does code written after 2023 churn faster than 2019–2022 code?";
+    } else if (group === "language") {
+      const top = [...seriesList].filter((s) => s.halfLife != null).sort((a, b) => b.halfLife - a.halfLife);
+      titleEl.textContent = top.length >= 2
+        ? `${top[0].label} (${top[0].halfLife.toFixed(1)}m) ages slowest among top languages`
+        : "How 10-year survival differs across top languages";
+      subEl.textContent = "Question: Which programming languages retain original lines longest?";
+    } else {
+      titleEl.textContent = "Mass rewrites shift the curve slightly — the decay shape holds";
+      subEl.textContent = "Question: How much does excluding bulk-rewrite months change overall survival?";
+    }
     const legendEl = container.querySelector("#survival-legend");
     legendEl.innerHTML = seriesList
       .map(
@@ -308,6 +339,10 @@ function renderSurvivalTab(container, indexData) {
         yFormat: (v) => `${Math.round(v * 100)}%`,
         yDomain: [0, 1],
         maxX: 120,
+        refY: 0.5,
+        refLabel: "50% half-life",
+        endLabels: true,
+        endFormat: (v) => `${Math.round(v * 100)}%`,
         tooltipHtml: (pt, s) =>
           `<strong>${s.label}</strong><br>Age: ${pt.age_months}m<br>Mean survival: ${(pt.survival * 100).toFixed(1)}%<br>Median survival: ${((pt.median_survival ?? 0) * 100).toFixed(1)}%<br>Cohorts: ${(pt.n_cohorts ?? 0).toLocaleString()}`,
       }
@@ -388,8 +423,8 @@ function getSurvivalSeries(indexData, group) {
 function drawMultiLineChart(container, seriesList, opts) {
   const d3 = window.d3;
   const W = 880;
-  const H = 340;
-  const m = { top: 20, right: 28, bottom: 44, left: 56 };
+  const H = 352;
+  const m = { top: 24, right: opts.endLabels ? 124 : 32, bottom: 46, left: 56 };
   const iw = W - m.left - m.right;
   const ih = H - m.top - m.bottom;
 
@@ -405,15 +440,29 @@ function drawMultiLineChart(container, seriesList, opts) {
   }
 
   const x = d3.scaleLinear().domain(d3.extent(allPts, (d) => d[opts.xKey])).range([0, iw]);
-  const y = d3.scaleLinear().domain(opts.yDomain || [0, d3.max(allPts, (d) => d[opts.yKey]) * 1.1]).range([ih, 0]);
+  const y = d3.scaleLinear().domain(opts.yDomain || [0, d3.max(allPts, (d) => d[opts.yKey]) * 1.12]).range([ih, 0]);
+
+  addGrid(g, y, iw, { axis: "y", ticks: 5 });
+  if (opts.refY != null) {
+    const ry = y(opts.refY);
+    g.append("line")
+      .attr("x1", 0).attr("x2", iw).attr("y1", ry).attr("y2", ry)
+      .attr("stroke", COLORS.frost).attr("stroke-width", 1).attr("stroke-dasharray", "4,4");
+    if (opts.refLabel) {
+      g.append("text")
+        .attr("x", 6).attr("y", ry - 5).attr("fill", COLORS.frost)
+        .style("font-family", "var(--font-mono)").style("font-size", "10px")
+        .text(opts.refLabel);
+    }
+  }
 
   g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(8)).call(styleAxis);
-  g.append("g").call(d3.axisLeft(y).ticks(5).tickFormat(opts.yFormat || ((d) => d))).call(styleAxis);
+  g.append("g").call(d3.axisLeft(y).ticks(5).tickFormat(opts.yFormat || ((d) => d))).call((ax) => styleAxis(ax, { hideDomain: true }));
 
   if (opts.xLabel) {
     g.append("text")
       .attr("x", iw / 2)
-      .attr("y", ih + 36)
+      .attr("y", ih + 38)
       .attr("text-anchor", "middle")
       .attr("fill", COLORS.frost)
       .style("font-size", "11px")
@@ -421,12 +470,16 @@ function drawMultiLineChart(container, seriesList, opts) {
   }
 
   const line = d3.line().x((d) => x(d[opts.xKey])).y((d) => y(d[opts.yKey])).curve(d3.curveMonotoneX);
+  const endpoints = [];
 
   seriesList.forEach((s) => {
     const pts = s.data.filter((d) => opts.maxX == null || d[opts.xKey] <= opts.maxX);
-    g.append("path").datum(pts).attr("fill", "none").attr("stroke", s.color).attr("stroke-width", 2).attr("d", line);
+    if (!pts.length) return;
+    g.append("path").datum(pts).attr("fill", "none").attr("stroke", s.color).attr("stroke-width", 2.2).attr("d", line);
+    const last = pts[pts.length - 1];
+    endpoints.push({ x: x(last[opts.xKey]), y: y(last[opts.yKey]), val: last[opts.yKey], label: s.label.split(" ")[0], color: s.color });
     g.selectAll(null)
-      .data(pts.filter((_, i) => i % Math.max(1, Math.floor(pts.length / 24)) === 0))
+      .data(pts.filter((_, i) => i % Math.max(1, Math.floor(pts.length / 22)) === 0))
       .enter()
       .append("circle")
       .attr("cx", (d) => x(d[opts.xKey]))
@@ -437,6 +490,25 @@ function drawMultiLineChart(container, seriesList, opts) {
       .on("mousemove", (event, d) => showTip(event, opts.tooltipHtml(d, s)))
       .on("mouseleave", hideTip);
   });
+
+  if (opts.endLabels && endpoints.length) {
+    endpoints.sort((a, b) => a.y - b.y);
+    for (let i = 1; i < endpoints.length; i++) {
+      if (endpoints[i].y - endpoints[i - 1].y < 14) endpoints[i].y = endpoints[i - 1].y + 14;
+    }
+    endpoints.forEach((ep) => {
+      const txt = opts.endFormat ? `${ep.label} ${opts.endFormat(ep.val)}` : ep.label;
+      g.append("text")
+        .attr("class", "swd-val-label")
+        .attr("x", ep.x + 8)
+        .attr("y", Math.min(ih - 2, Math.max(10, ep.y)) + 4)
+        .attr("fill", ep.color)
+        .style("font-family", "var(--font-mono)")
+        .style("font-size", "10.5px")
+        .style("font-weight", "600")
+        .text(txt);
+    });
+  }
 }
 
 /* ---------------- DRILLDOWN 2: ECOSYSTEMS & MIGRATIONS ---------------- */
@@ -444,18 +516,18 @@ function renderEcosystemsTab(container, telemetry) {
   container.innerHTML = `
     <div class="obs-grid-2">
       <div class="obs-card">
-        <h3 class="obs-card-title">Language Share Shifts (${telemetry.window?.prev_label || "2025"} → ${telemetry.window?.curr_label || "2026"})</h3>
-        <p class="obs-card-sub">Percentage-point shift in total lines</p>
+        <h3 class="obs-card-title" id="lang-shifts-title">Language Share Shifts (${telemetry.window?.prev_label || "2025"} → ${telemetry.window?.curr_label || "2026"})</h3>
+        <p class="obs-card-sub">Question: Which languages gained or lost share of total lines (percentage points)?</p>
         <div id="lang-shifts-chart"></div>
         <div id="lang-shifts-callout"></div>
       </div>
 
       <div class="obs-card">
-        <h3 class="obs-card-title">External Packages per Ship</h3>
-        <p class="obs-card-sub">Median vs. mean direct dependencies (2010–2026)</p>
+        <h3 class="obs-card-title" id="dep-bloat-title">External Packages per Ship</h3>
+        <p class="obs-card-sub">Question: Are modern ships pulling in more direct dependencies? (2010–2026)</p>
         <div class="obs-chart-legend">
           <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.seafoam}"></span>Median packages</span>
-          <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.ember}"></span>Mean packages</span>
+          <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.nebula}"></span>Mean packages</span>
         </div>
         <div id="dep-bloat-chart"></div>
       </div>
@@ -463,8 +535,8 @@ function renderEcosystemsTab(container, telemetry) {
       <div class="obs-card full-span">
         <div class="obs-card-head">
           <div>
-            <h3 class="obs-card-title">Tooling Migrations</h3>
-            <p class="obs-card-sub">Repositories declaring each package over time</p>
+            <h3 class="obs-card-title" id="migrations-title">Tooling Migrations</h3>
+            <p class="obs-card-sub">Question: Which packages are winning or losing adoption over time?</p>
           </div>
           <div class="obs-pill-group" id="migration-eco-tabs">
             <button class="obs-mini-btn active" data-eco="python">Python</button>
@@ -503,24 +575,36 @@ function renderEcosystemsTab(container, telemetry) {
     </div>
   `;
 
+  const shifts = telemetry.language_shifts || [];
+  const topGain = [...shifts].sort((a, b) => b.delta_pp - a.delta_pp)[0];
+  const topLoss = [...shifts].sort((a, b) => a.delta_pp - b.delta_pp)[0];
+  if (topGain && topLoss) {
+    container.querySelector("#lang-shifts-title").textContent =
+      `${topGain.language} gained (${topGain.delta_pp > 0 ? "+" : ""}${topGain.delta_pp} pp) while ${topLoss.language} declined`;
+  }
   drawLanguageShifts(
     container.querySelector("#lang-shifts-chart"),
     container.querySelector("#lang-shifts-callout"),
-    telemetry.language_shifts || []
+    shifts
   );
 
   const bloat = telemetry.dependency_bloat || [];
+  if (bloat.length >= 2) {
+    container.querySelector("#dep-bloat-title").textContent =
+      `Dependencies grew from ${bloat[0].median_pkgs} to ${bloat[bloat.length - 1].median_pkgs} median packages per ship`;
+  }
   drawMultiLineChart(
     container.querySelector("#dep-bloat-chart"),
     [
       { label: "Median", color: COLORS.seafoam, data: bloat.map((d) => ({ x: d.snap_year, y: d.median_pkgs, ...d })) },
-      { label: "Mean", color: COLORS.ember, data: bloat.map((d) => ({ x: d.snap_year, y: d.mean_pkgs, ...d })) },
+      { label: "Mean", color: COLORS.nebula, data: bloat.map((d) => ({ x: d.snap_year, y: d.mean_pkgs, ...d })) },
     ],
     {
       xKey: "x",
       yKey: "y",
       xLabel: "Snapshot year",
-      yDomain: [0, (window.d3.max(bloat, (d) => d.mean_pkgs) || 100) * 1.1],
+      yDomain: [0, (window.d3.max(bloat, (d) => d.mean_pkgs) || 100) * 1.15],
+      endLabels: true,
       tooltipHtml: (pt, s) => `<strong>${s.label} (${pt.snap_year})</strong><br>Median: ${pt.median_pkgs} pkgs<br>Mean: ${pt.mean_pkgs} pkgs`,
     }
   );
@@ -532,6 +616,10 @@ function renderEcosystemsTab(container, telemetry) {
     const keys = Object.keys(rows[0]).filter((k) => k !== "snap_year");
     const latest = rows[rows.length - 1];
     const topKeys = keys.sort((a, b) => (latest[b] || 0) - (latest[a] || 0)).slice(0, 6);
+    if (topKeys.length) {
+      container.querySelector("#migrations-title").textContent =
+        `${topKeys[0]} leads adoption in ${activeEco.toUpperCase()} (${(latest[topKeys[0]] || 0).toLocaleString()} repos)`;
+    }
     const series = topKeys.map((k, idx) => ({
       label: k,
       color: SERIES_PALETTE[idx % SERIES_PALETTE.length],
@@ -544,6 +632,7 @@ function renderEcosystemsTab(container, telemetry) {
       xKey: "snap_year",
       yKey: "count",
       xLabel: "Snapshot year",
+      endLabels: true,
       tooltipHtml: (pt, s) => `<strong>${s.label}</strong> (${pt.snap_year})<br>Repos: ${pt.count.toLocaleString()}`,
     });
   };
@@ -574,21 +663,21 @@ function drawLanguageShifts(container, calloutEl, shifts) {
     calloutEl.innerHTML = `<div class="obs-callout"><strong>Outlier (HTML):</strong> ${htmlOutlier.outlier_note || "Driven by single-repo halfrost/LeetCode-Go static output."}</div>`;
   }
 
-  const W = 480;
-  const H = 320;
-  const m = { top: 12, right: 32, bottom: 32, left: 95 };
+  const W = 500;
+  const H = 336;
+  const m = { top: 14, right: 20, bottom: 20, left: 98 };
   const iw = W - m.left - m.right;
   const ih = H - m.top - m.bottom;
 
   const svg = makeSvg(container, W, H);
   const g = svg.append("g").attr("transform", `translate(${m.left},${m.top})`);
   const maxAbs = d3.max(top, (d) => Math.abs(d.delta_pp)) || 5;
-  const x = d3.scaleLinear().domain([-maxAbs, maxAbs]).range([0, iw]);
-  const y = d3.scaleBand().domain(top.map((d) => d.language)).range([ih, 0]).padding(0.28);
+  const x = d3.scaleLinear().domain([-maxAbs * 1.34, maxAbs * 1.34]).range([0, iw]);
+  const y = d3.scaleBand().domain(top.map((d) => d.language)).range([ih, 0]).padding(0.32);
 
-  g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5)).call(styleAxis);
-  g.append("g").call(d3.axisLeft(y)).call(styleAxis);
-  g.append("line").attr("x1", x(0)).attr("x2", x(0)).attr("y1", 0).attr("y2", ih).attr("stroke", COLORS.frost);
+  addGrid(g, x, ih, { axis: "x", ticks: 5 });
+  g.append("g").call(d3.axisLeft(y)).call((ax) => styleAxis(ax, { hideDomain: true }));
+  g.append("line").attr("x1", x(0)).attr("x2", x(0)).attr("y1", 0).attr("y2", ih).attr("stroke", COLORS.frost).attr("stroke-width", 1);
 
   g.selectAll("rect")
     .data(top)
@@ -599,29 +688,49 @@ function drawLanguageShifts(container, calloutEl, shifts) {
     .attr("width", (d) => Math.abs(x(d.delta_pp) - x(0)))
     .attr("height", y.bandwidth())
     .attr("rx", 2)
-    .attr("fill", (d) => (d.delta_pp >= 0 ? COLORS.seafoam : COLORS.ember))
+    .attr("fill", (d) => (d.delta_pp >= 0 ? COLORS.nebula : COLORS.seafoam))
     .on("mousemove", (event, d) =>
       showTip(event, `<strong>${d.language}</strong><br>${d.share_prev}% → ${d.share_curr}%<br>Delta: ${d.delta_pp > 0 ? "+" : ""}${d.delta_pp} pp`)
     )
     .on("mouseleave", hideTip);
+
+  g.selectAll("text.swd-val-label")
+    .data(top)
+    .enter()
+    .append("text")
+    .attr("class", "swd-val-label")
+    .attr("x", (d) => x(d.delta_pp) + (d.delta_pp >= 0 ? 6 : -6))
+    .attr("y", (d) => y(d.language) + y.bandwidth() / 2 + 3.5)
+    .attr("text-anchor", (d) => (d.delta_pp >= 0 ? "start" : "end"))
+    .attr("fill", (d) => (d.delta_pp >= 0 ? COLORS.nebula : COLORS.seafoam))
+    .style("font-family", "var(--font-mono)")
+    .style("font-size", "10.5px")
+    .style("font-weight", "600")
+    .text((d) => `${d.delta_pp > 0 ? "+" : ""}${d.delta_pp.toFixed(2)} pp`);
 }
 
 /* ---------------- DRILLDOWN 3: AI & BOT TELEMETRY ---------------- */
 function renderAiTab(container, telemetry) {
   const ai = telemetry.ai_telemetry || {};
+  const agents = ai.agents_share || [];
+  const topAgent = [...agents].sort((a, b) => b.share_pct - a.share_pct)[0];
+  const surgeRows = (ai.monthly_surge || []).map((d, i) => ({ ...d, idx: i }));
+  const peakCo = surgeRows.reduce((m, d) => Math.max(m, d.coauthor_pct || 0), 0);
   container.innerHTML = `
     <div class="obs-grid-2">
       <div class="obs-card">
-        <h3 class="obs-card-title">Bot Commit Share (${telemetry.window?.prev_label || "2025"} vs ${telemetry.window?.curr_label || "2026"})</h3>
+        <h3 class="obs-card-title">Bot commits averaged ${telemetry.bot_share_avg?.curr_avg ?? "--"}% in ${telemetry.window?.curr_label || "2026"} vs. ${telemetry.bot_share_avg?.prev_avg ?? "--"}%</h3>
+        <p class="obs-card-sub">Question: How much monthly commit volume comes from automated bots?</p>
         <div class="obs-chart-legend" style="margin-top:8px">
-          <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.frost}"></span>${telemetry.window?.prev_label || "2025"} (${telemetry.bot_share_avg?.prev_avg ?? "--"}% avg)</span>
-          <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.seafoam}"></span>${telemetry.window?.curr_label || "2026"} (${telemetry.bot_share_avg?.curr_avg ?? "--"}% avg)</span>
+          <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.frost}"></span>${telemetry.window?.prev_label || "2025"}</span>
+          <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.seafoam}"></span>${telemetry.window?.curr_label || "2026"}</span>
         </div>
         <div id="bot-share-chart"></div>
       </div>
 
       <div class="obs-card">
-        <h3 class="obs-card-title">AI Adoption Surge</h3>
+        <h3 class="obs-card-title">AI co-authored commits reached ${peakCo.toFixed(1)}% at peak</h3>
+        <p class="obs-card-sub">Question: How fast did explicit AI co-authoring and autonomous bots grow? (2025–2026)</p>
         <div class="obs-chart-legend" style="margin-top:8px">
           <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.ember}"></span>AI co-authored</span>
           <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.nebula}"></span>Autonomous AI bots</span>
@@ -630,22 +739,24 @@ function renderAiTab(container, telemetry) {
       </div>
 
       <div class="obs-card">
-        <h3 class="obs-card-title">Observable AI Agent Share</h3>
-        <p class="obs-card-sub">Explicit trailer/bot attribution (excludes silent autocomplete)</p>
+        <h3 class="obs-card-title">${topAgent ? `${topAgent.agent} leads explicit AI attribution (${topAgent.share_pct}%)` : "Observable AI Agent Share"}</h3>
+        <p class="obs-card-sub">Question: Which AI agents appear most often in commit trailers? (Excludes silent autocomplete)</p>
         <div id="ai-agents-chart" style="margin-top:12px"></div>
       </div>
 
       <div class="obs-card">
-        <h3 class="obs-card-title">AI Share by Language &amp; Era</h3>
+        <h3 class="obs-card-title">2023–2026 repos carry higher AI share across languages</h3>
+        <p class="obs-card-sub">Question: How does AI commit share differ between Pre-2018 and 2023–2026 codebases?</p>
         <div class="obs-chart-legend" style="margin-top:8px">
           <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.ember}"></span>Pre-2018</span>
-          <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.seafoam}"></span>2023–2026</span>
+          <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${COLORS.nebula}"></span>2023–2026</span>
         </div>
         <div id="ai-lang-era-chart"></div>
       </div>
 
       <div class="obs-card full-span">
         <h3 class="obs-card-title">Commit Hygiene by AI Tier</h3>
+        <p class="obs-card-sub">Question: Do high-AI tiers show different burst, conventional, weekend, or revert patterns?</p>
         <div id="ai-hygiene-grid" class="obs-grid-2" style="margin-top:12px"></div>
       </div>
     </div>
@@ -658,17 +769,16 @@ function renderAiTab(container, telemetry) {
       { label: telemetry.window?.prev_label || "2025", color: COLORS.frost, data: botRows.map((d) => ({ x: d.idx, y: d.prev_pct, ...d })) },
       { label: telemetry.window?.curr_label || "2026", color: COLORS.seafoam, data: botRows.map((d) => ({ x: d.idx, y: d.curr_pct, ...d })) },
     ],
-    { xKey: "x", yKey: "y", xLabel: "Month index (Dec → Nov)", yFormat: (v) => `${v}%`, tooltipHtml: (pt, s) => `<strong>${s.label} · ${pt.month}</strong><br>Bot share: ${pt.y}%` }
+    { xKey: "x", yKey: "y", xLabel: "Month index (Dec → Nov)", yFormat: (v) => `${v}%`, endLabels: true, endFormat: (v) => `${v}%`, tooltipHtml: (pt, s) => `<strong>${s.label} · ${pt.month}</strong><br>Bot share: ${pt.y}%` }
   );
 
-  const surgeRows = (ai.monthly_surge || []).map((d, i) => ({ ...d, idx: i }));
   drawMultiLineChart(
     container.querySelector("#ai-surge-chart"),
     [
       { label: "AI co-authored", color: COLORS.ember, data: surgeRows.map((d) => ({ x: d.idx, y: d.coauthor_pct, ...d })) },
       { label: "Autonomous bots", color: COLORS.nebula, data: surgeRows.map((d) => ({ x: d.idx, y: d.autonomous_bot_pct, ...d })) },
     ],
-    { xKey: "x", yKey: "y", xLabel: "Months (2025-01 → 2026-12)", yFormat: (v) => `${v}%`, tooltipHtml: (pt, s) => `<strong>${s.label} (${pt.month})</strong><br>Share: ${pt.y}%` }
+    { xKey: "x", yKey: "y", xLabel: "Months (2025-01 → 2026-12)", yFormat: (v) => `${v}%`, endLabels: true, endFormat: (v) => `${v}%`, tooltipHtml: (pt, s) => `<strong>${s.label} (${pt.month})</strong><br>Share: ${pt.y}%` }
   );
 
   drawHorizontalBars(container.querySelector("#ai-agents-chart"), ai.agents_share || []);
@@ -693,19 +803,20 @@ function renderAiTab(container, telemetry) {
 function drawHorizontalBars(container, agents) {
   const d3 = window.d3;
   const rows = [...agents].sort((a, b) => a.share_pct - b.share_pct);
-  const W = 460;
-  const H = 250;
-  const m = { top: 10, right: 48, bottom: 28, left: 100 };
+  const W = 480;
+  const H = 260;
+  const m = { top: 10, right: 56, bottom: 16, left: 104 };
   const iw = W - m.left - m.right;
   const ih = H - m.top - m.bottom;
 
   const svg = makeSvg(container, W, H);
   const g = svg.append("g").attr("transform", `translate(${m.left},${m.top})`);
-  const x = d3.scaleLinear().domain([0, d3.max(rows, (d) => d.share_pct) || 100]).range([0, iw]);
-  const y = d3.scaleBand().domain(rows.map((d) => d.agent)).range([ih, 0]).padding(0.28);
+  const x = d3.scaleLinear().domain([0, (d3.max(rows, (d) => d.share_pct) || 100) * 1.24]).range([0, iw]);
+  const y = d3.scaleBand().domain(rows.map((d) => d.agent)).range([ih, 0]).padding(0.32);
+  const barColor = (i) => (i === rows.length - 1 ? COLORS.nebula : i === rows.length - 2 ? COLORS.seafoam : COLORS.mutedBar);
 
-  g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5)).call(styleAxis);
-  g.append("g").call(d3.axisLeft(y)).call(styleAxis);
+  addGrid(g, x, ih, { axis: "x", ticks: 4 });
+  g.append("g").call(d3.axisLeft(y)).call((ax) => styleAxis(ax, { hideDomain: true }));
 
   g.selectAll("rect")
     .data(rows)
@@ -716,55 +827,79 @@ function drawHorizontalBars(container, agents) {
     .attr("width", (d) => x(d.share_pct))
     .attr("height", y.bandwidth())
     .attr("rx", 2)
-    .attr("fill", COLORS.seafoam)
+    .attr("fill", (_, i) => barColor(i))
     .on("mousemove", (event, d) => showTip(event, `<strong>${d.agent}</strong><br>${d.share_pct}% (${d.commits.toLocaleString()} commits)`))
     .on("mouseleave", hideTip);
+
+  g.selectAll("text.swd-val-label")
+    .data(rows)
+    .enter()
+    .append("text")
+    .attr("class", "swd-val-label")
+    .attr("x", (d) => x(d.share_pct) + 6)
+    .attr("y", (d) => y(d.agent) + y.bandwidth() / 2 + 3.5)
+    .attr("fill", (_, i) => (i >= rows.length - 2 ? barColor(i) : COLORS.mist))
+    .style("font-family", "var(--font-mono)")
+    .style("font-size", "10.5px")
+    .style("font-weight", "600")
+    .text((d) => `${d.share_pct}%`);
 }
 
 function drawDumbbell(container, rows) {
   const d3 = window.d3;
-  const W = 460;
-  const H = 270;
-  const m = { top: 12, right: 24, bottom: 32, left: 95 };
+  const W = 480;
+  const H = 280;
+  const m = { top: 14, right: 42, bottom: 32, left: 98 };
   const iw = W - m.left - m.right;
   const ih = H - m.top - m.bottom;
 
   const svg = makeSvg(container, W, H);
   const g = svg.append("g").attr("transform", `translate(${m.left},${m.top})`);
   const maxVal = d3.max(rows, (d) => Math.max(d.pre_2018_pct, d.ai_era_pct)) || 20;
-  const x = d3.scaleLinear().domain([0, maxVal * 1.15]).range([0, iw]);
-  const y = d3.scaleBand().domain(rows.map((d) => d.language)).range([ih, 0]).padding(0.35);
+  const x = d3.scaleLinear().domain([0, maxVal * 1.2]).range([0, iw]);
+  const y = d3.scaleBand().domain(rows.map((d) => d.language)).range([ih, 0]).padding(0.36);
 
-  g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5).tickFormat((v) => `${v}%`)).call(styleAxis);
-  g.append("g").call(d3.axisLeft(y)).call(styleAxis);
+  addGrid(g, x, ih, { axis: "x", ticks: 5 });
+  g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5).tickFormat((v) => `${v}%`)).call((ax) => styleAxis(ax, { hideDomain: true }));
+  g.append("g").call(d3.axisLeft(y)).call((ax) => styleAxis(ax, { hideDomain: true }));
 
   rows.forEach((d) => {
     const cy = y(d.language) + y.bandwidth() / 2;
-    g.append("line").attr("x1", x(d.pre_2018_pct)).attr("x2", x(d.ai_era_pct)).attr("y1", cy).attr("y2", cy).attr("stroke", COLORS.frost).attr("stroke-width", 2);
+    g.append("line").attr("x1", x(d.pre_2018_pct)).attr("x2", x(d.ai_era_pct)).attr("y1", cy).attr("y2", cy).attr("stroke", COLORS.mutedBar).attr("stroke-width", 2.2);
     g.append("circle").attr("cx", x(d.pre_2018_pct)).attr("cy", cy).attr("r", 5).attr("fill", COLORS.ember)
       .on("mousemove", (e) => showTip(e, `<strong>${d.language}</strong><br>Pre-2018: ${d.pre_2018_pct}%`))
       .on("mouseleave", hideTip);
-    g.append("circle").attr("cx", x(d.ai_era_pct)).attr("cy", cy).attr("r", 5).attr("fill", COLORS.seafoam)
+    g.append("circle").attr("cx", x(d.ai_era_pct)).attr("cy", cy).attr("r", 5).attr("fill", COLORS.nebula)
       .on("mousemove", (e) => showTip(e, `<strong>${d.language}</strong><br>2023–2026: ${d.ai_era_pct}%`))
       .on("mouseleave", hideTip);
+    g.append("text")
+      .attr("class", "swd-val-label")
+      .attr("x", x(Math.max(d.pre_2018_pct, d.ai_era_pct)) + 8)
+      .attr("y", cy + 3.5)
+      .attr("fill", COLORS.nebula)
+      .style("font-family", "var(--font-mono)")
+      .style("font-size", "10px")
+      .text(`${d.ai_era_pct}%`);
   });
 }
 
 function drawSimpleBar(container, rows, key, label) {
   const d3 = window.d3;
   const W = 400;
-  const H = 180;
-  const m = { top: 10, right: 16, bottom: 34, left: 42 };
+  const H = 190;
+  const m = { top: 18, right: 16, bottom: 32, left: 44 };
   const iw = W - m.left - m.right;
   const ih = H - m.top - m.bottom;
 
   const svg = makeSvg(container, W, H);
   const g = svg.append("g").attr("transform", `translate(${m.left},${m.top})`);
-  const x = d3.scaleBand().domain(rows.map((d) => d.tier)).range([0, iw]).padding(0.32);
-  const y = d3.scaleLinear().domain([0, (d3.max(rows, (d) => d[key]) || 10) * 1.2]).range([ih, 0]);
+  const x = d3.scaleBand().domain(rows.map((d) => d.tier)).range([0, iw]).padding(0.36);
+  const maxY = d3.max(rows, (d) => d[key]) || 10;
+  const y = d3.scaleLinear().domain([0, maxY * 1.24]).range([ih, 0]);
 
+  addGrid(g, y, iw, { axis: "y", ticks: 4 });
   g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x)).call(styleAxis);
-  g.append("g").call(d3.axisLeft(y).ticks(4).tickFormat((v) => `${v}%`)).call(styleAxis);
+  g.append("g").call(d3.axisLeft(y).ticks(4).tickFormat((v) => `${v}%`)).call((ax) => styleAxis(ax, { hideDomain: true }));
 
   g.selectAll("rect")
     .data(rows)
@@ -775,20 +910,40 @@ function drawSimpleBar(container, rows, key, label) {
     .attr("width", x.bandwidth())
     .attr("height", (d) => ih - y(d[key]))
     .attr("rx", 2)
-    .attr("fill", (_, i) => SERIES_PALETTE[i % SERIES_PALETTE.length])
+    .attr("fill", (d) => (d[key] === maxY ? COLORS.nebula : COLORS.mutedBar))
     .on("mousemove", (e, d) => showTip(e, `<strong>${d.tier}</strong><br>${label}: ${d[key]}%`))
     .on("mouseleave", hideTip);
+
+  g.selectAll("text.swd-val-label")
+    .data(rows)
+    .enter()
+    .append("text")
+    .attr("class", "swd-val-label")
+    .attr("x", (d) => x(d.tier) + x.bandwidth() / 2)
+    .attr("y", (d) => y(d[key]) - 5)
+    .attr("text-anchor", "middle")
+    .attr("fill", (d) => (d[key] === maxY ? COLORS.nebula : COLORS.mist))
+    .style("font-family", "var(--font-mono)")
+    .style("font-size", "10px")
+    .style("font-weight", "600")
+    .text((d) => `${d[key]}%`);
 }
 
 /* ---------------- DRILLDOWN 4: RETENTION BY SIZE ---------------- */
 function renderRetentionTab(container, telemetry) {
   const rows = telemetry.retention_by_size || [];
-  container.innerHTML = `<div id="retention-slope-chart"></div>`;
+  container.innerHTML = `
+    <div class="obs-card">
+      <h3 class="obs-card-title">1-year retention across repository size tiers</h3>
+      <p class="obs-card-sub">Question: Does codebase size change how long original code survives? (${telemetry.window?.prev_label || "2025"} vs. ${telemetry.window?.curr_label || "2026"})</p>
+      <div id="retention-slope-chart"></div>
+    </div>
+  `;
 
   const d3 = window.d3;
   const W = 760;
-  const H = 320;
-  const m = { top: 28, right: 170, bottom: 28, left: 170 };
+  const H = 330;
+  const m = { top: 32, right: 175, bottom: 28, left: 175 };
   const iw = W - m.left - m.right;
   const ih = H - m.top - m.bottom;
 
@@ -798,15 +953,16 @@ function renderRetentionTab(container, telemetry) {
   const vals = rows.flatMap((d) => [d.prev_pct, d.curr_pct]);
   const y = d3.scaleLinear().domain([(d3.min(vals) || 70) - 3, (d3.max(vals) || 95) + 3]).range([ih, 0]);
 
-  g.append("text").attr("x", 0).attr("y", -10).attr("fill", COLORS.mist).style("font-size", "12px").text(telemetry.window?.prev_label || "2025");
-  g.append("text").attr("x", iw).attr("y", -10).attr("text-anchor", "end").attr("fill", COLORS.seafoam).style("font-size", "12px").text(telemetry.window?.curr_label || "2026");
+  addGrid(g, y, iw, { axis: "y", ticks: 5 });
+  g.append("text").attr("x", 0).attr("y", -12).attr("fill", COLORS.mist).style("font-family", "var(--font-mono)").style("font-size", "11px").text(telemetry.window?.prev_label || "2025");
+  g.append("text").attr("x", iw).attr("y", -12).attr("text-anchor", "end").attr("fill", COLORS.nebula).style("font-family", "var(--font-mono)").style("font-size", "11px").text(telemetry.window?.curr_label || "2026");
 
   rows.forEach((d, idx) => {
-    const color = SERIES_PALETTE[idx % SERIES_PALETTE.length];
+    const color = idx === 0 ? COLORS.seafoam : idx === rows.length - 1 ? COLORS.nebula : COLORS.ember;
     g.append("line").attr("x1", 0).attr("x2", iw).attr("y1", y(d.prev_pct)).attr("y2", y(d.curr_pct)).attr("stroke", color).attr("stroke-width", 2.2);
     g.append("circle").attr("cx", 0).attr("cy", y(d.prev_pct)).attr("r", 4.5).attr("fill", color);
     g.append("circle").attr("cx", iw).attr("cy", y(d.curr_pct)).attr("r", 4.5).attr("fill", color);
-    g.append("text").attr("x", -12).attr("y", y(d.prev_pct) + 4).attr("text-anchor", "end").attr("fill", COLORS.mist).style("font-size", "11px").text(`${d.tier.split(" ")[0]} (${d.prev_pct}%)`);
-    g.append("text").attr("x", iw + 12).attr("y", y(d.curr_pct) + 4).attr("fill", COLORS.ice).style("font-size", "11px").text(`${d.curr_pct}% (n=${d.curr_repos})`);
+    g.append("text").attr("x", -12).attr("y", y(d.prev_pct) + 4).attr("text-anchor", "end").attr("fill", COLORS.mist).style("font-family", "var(--font-mono)").style("font-size", "11px").text(`${d.tier.split(" ")[0]} (${d.prev_pct}%)`);
+    g.append("text").attr("class", "swd-val-label").attr("x", iw + 12).attr("y", y(d.curr_pct) + 4).attr("fill", color).style("font-family", "var(--font-mono)").style("font-size", "11px").style("font-weight", "600").text(`${d.curr_pct}% (n=${d.curr_repos})`);
   });
 }
