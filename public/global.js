@@ -46,7 +46,7 @@ function styleAxis(g, { hideDomain = false } = {}) {
   g.selectAll("text")
     .attr("fill", COLORS.mist)
     .style("font-family", "var(--font-mono)")
-    .style("font-size", "11px");
+    .style("font-size", "12px");
   g.selectAll("line").remove();
   const dom = g.selectAll("path.domain");
   if (hideDomain) dom.remove();
@@ -438,7 +438,7 @@ function drawMultiLineChart(container, seriesList, opts) {
     if (opts.refLabel) {
       g.append("text")
         .attr("x", 6).attr("y", ry - 5).attr("fill", COLORS.frost)
-        .style("font-family", "var(--font-mono)").style("font-size", "10px")
+        .style("font-family", "var(--font-mono)").style("font-size", "12px")
         .text(opts.refLabel);
     }
   }
@@ -452,7 +452,7 @@ function drawMultiLineChart(container, seriesList, opts) {
       .attr("y", ih + 40)
       .attr("text-anchor", "middle")
       .attr("fill", COLORS.frost)
-      .style("font-size", "11px")
+      .style("font-size", "12px")
       .text(opts.xLabel);
   }
   if (opts.yLabel) {
@@ -463,7 +463,7 @@ function drawMultiLineChart(container, seriesList, opts) {
       .attr("y", -50)
       .attr("text-anchor", "middle")
       .attr("fill", COLORS.frost)
-      .style("font-size", "11px")
+      .style("font-size", "12px")
       .text(opts.yLabel);
   }
 
@@ -520,7 +520,7 @@ function drawMultiLineChart(container, seriesList, opts) {
         .attr("y", Math.min(ih - 2, Math.max(10, ep.y)) + 4)
         .attr("fill", ep.color)
         .style("font-family", "var(--font-mono)")
-        .style("font-size", "10.5px")
+        .style("font-size", "12px")
         .style("font-weight", "600")
         .text(txt);
     });
@@ -725,7 +725,7 @@ function drawLanguageShifts(container, calloutEl, shifts) {
     .attr("text-anchor", (d) => (d.delta_pp >= 0 ? "start" : "end"))
     .attr("fill", (d) => (d.delta_pp >= 0 ? COLORS.nebula : COLORS.seafoam))
     .style("font-family", "var(--font-mono)")
-    .style("font-size", "10.5px")
+    .style("font-size", "12px")
     .style("font-weight", "600")
     .text((d) => `${d.delta_pp > 0 ? "+" : ""}${d.delta_pp.toFixed(2)} pp`);
 }
@@ -861,7 +861,7 @@ function drawHorizontalBars(container, agents) {
     .attr("y", (d) => y(d.agent) + y.bandwidth() / 2 + 3.5)
     .attr("fill", (_, i) => (i >= rows.length - 2 ? barColor(i) : COLORS.mist))
     .style("font-family", "var(--font-mono)")
-    .style("font-size", "10.5px")
+    .style("font-size", "12px")
     .style("font-weight", "600")
     .text((d) => `${d.share_pct}%`);
 }
@@ -899,7 +899,7 @@ function drawDumbbell(container, rows) {
       .attr("y", cy + 3.5)
       .attr("fill", COLORS.nebula)
       .style("font-family", "var(--font-mono)")
-      .style("font-size", "10px")
+      .style("font-size", "12px")
       .text(`${d.ai_era_pct}%`);
   });
 }
@@ -945,7 +945,7 @@ function drawSimpleBar(container, rows, key, label) {
     .attr("text-anchor", "middle")
     .attr("fill", (d) => (d[key] === maxY ? COLORS.nebula : COLORS.mist))
     .style("font-family", "var(--font-mono)")
-    .style("font-size", "10px")
+    .style("font-size", "12px")
     .style("font-weight", "600")
     .text((d) => `${d[key]}%`);
 }
@@ -975,15 +975,15 @@ function renderRetentionTab(container, telemetry) {
   const y = d3.scaleLinear().domain([(d3.min(vals) || 70) - 3, (d3.max(vals) || 95) + 3]).range([ih, 0]);
 
   addGrid(g, y, iw, { axis: "y", ticks: 5 });
-  g.append("text").attr("x", 0).attr("y", -12).attr("fill", COLORS.mist).style("font-family", "var(--font-mono)").style("font-size", "11px").text(telemetry.window?.prev_label || "2025");
-  g.append("text").attr("x", iw).attr("y", -12).attr("text-anchor", "end").attr("fill", COLORS.nebula).style("font-family", "var(--font-mono)").style("font-size", "11px").text(telemetry.window?.curr_label || "2026");
+  g.append("text").attr("x", 0).attr("y", -12).attr("fill", COLORS.mist).style("font-family", "var(--font-mono)").style("font-size", "12px").text(telemetry.window?.prev_label || "2025");
+  g.append("text").attr("x", iw).attr("y", -12).attr("text-anchor", "end").attr("fill", COLORS.nebula).style("font-family", "var(--font-mono)").style("font-size", "12px").text(telemetry.window?.curr_label || "2026");
 
   rows.forEach((d, idx) => {
     const color = idx === 0 ? COLORS.seafoam : idx === rows.length - 1 ? COLORS.nebula : COLORS.ember;
     g.append("line").attr("x1", 0).attr("x2", iw).attr("y1", y(d.prev_pct)).attr("y2", y(d.curr_pct)).attr("stroke", color).attr("stroke-width", 2.2);
     g.append("circle").attr("cx", 0).attr("cy", y(d.prev_pct)).attr("r", 4.5).attr("fill", color);
     g.append("circle").attr("cx", iw).attr("cy", y(d.curr_pct)).attr("r", 4.5).attr("fill", color);
-    g.append("text").attr("x", -12).attr("y", y(d.prev_pct) + 4).attr("text-anchor", "end").attr("fill", COLORS.mist).style("font-family", "var(--font-mono)").style("font-size", "11px").text(`${d.tier.split(" ")[0]} (${d.prev_pct}%)`);
-    g.append("text").attr("class", "swd-val-label").attr("x", iw + 12).attr("y", y(d.curr_pct) + 4).attr("fill", color).style("font-family", "var(--font-mono)").style("font-size", "11px").style("font-weight", "600").text(`${d.curr_pct}% (n=${d.curr_repos})`);
+    g.append("text").attr("x", -12).attr("y", y(d.prev_pct) + 4).attr("text-anchor", "end").attr("fill", COLORS.mist).style("font-family", "var(--font-mono)").style("font-size", "12px").text(`${d.tier.split(" ")[0]} (${d.prev_pct}%)`);
+    g.append("text").attr("class", "swd-val-label").attr("x", iw + 12).attr("y", y(d.curr_pct) + 4).attr("fill", color).style("font-family", "var(--font-mono)").style("font-size", "12px").style("font-weight", "600").text(`${d.curr_pct}% (n=${d.curr_repos})`);
   });
 }

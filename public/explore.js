@@ -336,7 +336,7 @@ function buildScatterMapOnce(container, allRepos, onSelectRepo) {
     .attr("y", ih + 34)
     .attr("text-anchor", "middle")
     .attr("fill", THEME.frost)
-    .style("font-size", "11px")
+    .style("font-size", "12px")
     .text("Latest Source Lines (log scale)");
 
   g.append("text")
@@ -346,7 +346,7 @@ function buildScatterMapOnce(container, allRepos, onSelectRepo) {
     .attr("y", -46)
     .attr("text-anchor", "middle")
     .attr("fill", THEME.frost)
-    .style("font-size", "11px")
+    .style("font-size", "12px")
     .text("Avg line lifespan (years)");
 
   g.selectAll("circle")

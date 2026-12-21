@@ -60,6 +60,34 @@ assert.match(
   "Expected .rubber-indicator transition to use var(--ease-out)"
 );
 
+// Font-size floors (round 2): CSS functional UI >= 11px, JS chart text >= 12px.
+{
+  const issues = [];
+  const re = /font-size:\s*([0-9.]+)(px|rem|em)/g;
+  let m;
+  while ((m = re.exec(cssText))) {
+    const px = m[2] === "px" ? parseFloat(m[1]) : parseFloat(m[1]) * 16;
+    if (px < 11) issues.push(`style.css: ${m[0]}`);
+  }
+  for (const file of ["global.js", "chart.js", "explore.js", "methodology.js"]) {
+    const txt = fs.readFileSync(path.join("public", file), "utf8");
+    const jre = /font-size["',:\s]+([0-9.]+)px/g;
+    let jm;
+    while ((jm = jre.exec(txt))) {
+      if (parseFloat(jm[1]) < 12) issues.push(`${file}: ${jm[0]}`);
+    }
+  }
+  assert.equal(issues.length, 0, `Sub-floor font sizes:\n${issues.join("\n")}`);
+}
+
+// Nested-card guard: .source-stack__page must stay transparent (card = panel).
+{
+  const pageRule = cssText.match(/\.source-stack__page\s*\{([^}]*)\}/);
+  assert.ok(pageRule, "Expected .source-stack__page rule in style.css");
+  assert.ok(!/background\s*:/.test(pageRule[1]), ".source-stack__page must not set background (nested card)");
+  assert.ok(!/border\s*:/.test(pageRule[1]), ".source-stack__page must not set border (nested card)");
+}
+
 const CHROME_CANDIDATES = [
   "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
@@ -223,6 +251,7 @@ try {
   // Drilldown 1: Survival
   await page.click("#drill-survival summary");
   await page.waitForSelector("#survival-chart svg path");
+  await page.waitForTimeout(500); // let drill-open ease-out settle before tab measurements
   const swdCheck = await page.evaluate(() => {
     const grids = document.querySelectorAll("#drill-survival .swd-grid line").length;
     const labels = document.querySelectorAll("#drill-survival .swd-val-label").length;
@@ -467,6 +496,39 @@ try {
           return panel.left < activeScreen.right && panel.right > activeScreen.left && panel.top < activeScreen.bottom && panel.bottom > activeScreen.top;
         });
         assert.equal(overlap, false, `[${vpName}] .source-stack__panel overlaps ${route}`);
+
+        // Round 2: live text floor + nested-card computed style.
+        const textFloor = await page.evaluate(() => {
+          const issues = [];
+          document.querySelectorAll("body *").forEach((el) => {
+            const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim());
+            if (!hasText) return;
+            const fs = parseFloat(getComputedStyle(el).fontSize);
+            if (fs < 11) {
+              issues.push(`${el.tagName}${el.className ? "." + String(el.className).split(" ")[0] : ""} = ${fs}px`);
+            }
+          });
+          for (const sel of [".obs-legend-item", ".obs-callout"]) {
+            document.querySelectorAll(sel).forEach((el) => {
+              const fs = parseFloat(getComputedStyle(el).fontSize);
+              if (fs < 12) issues.push(`body:${sel} = ${fs}px`);
+            });
+          }
+          document.querySelectorAll("svg text").forEach((el) => {
+            const fs = parseFloat(getComputedStyle(el).fontSize);
+            if (fs < 12) issues.push(`svg text "${(el.textContent || "").trim().slice(0, 16)}" = ${fs}px`);
+          });
+          const pageEl = document.querySelector(".source-stack__page");
+          if (!pageEl) {
+            issues.push(".source-stack__page missing");
+          } else {
+            const cs = getComputedStyle(pageEl);
+            if (cs.backgroundColor !== "rgba(0, 0, 0, 0)") issues.push(`.source-stack__page bg = ${cs.backgroundColor}`);
+            if (parseFloat(cs.borderTopWidth) > 0) issues.push(`.source-stack__page border = ${cs.borderTopWidth}`);
+          }
+          return issues;
+        });
+        assert.equal(textFloor.length, 0, `[${vpName}] Text floor / nested card on ${route}:\n${textFloor.join("\n")}`);
       }
       if (SCREENSHOT_DIR && (vpName === "desktop" || vpName === "mobile")) {
         fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });

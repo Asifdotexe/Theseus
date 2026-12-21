@@ -161,6 +161,6 @@ function drawScorecard(container, hyps, hypAccordion) {
     .attr("text-anchor", (d) => (d.effect_size >= 0 ? "start" : "end"))
     .attr("fill", THEME.ink)
     .style("font-family", "var(--font-mono)")
-    .style("font-size", "11px")
+    .style("font-size", "12px")
     .text((d) => d.effect_size.toFixed(3));
 }

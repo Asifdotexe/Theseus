@@ -220,7 +220,7 @@ export class ChartRenderer {
 
     const yGroup = g.append("g").attr("class", "axis-y").call(yAxis);
     yGroup.selectAll(".tick line").attr("stroke", "rgba(16, 27, 38, 0.12)").attr("stroke-dasharray", "3,3").attr("stroke-opacity", 0.7);
-    yGroup.selectAll("text").attr("x", -10).attr("fill", THEME.mist).attr("font-size", "10px").attr("font-family", "inherit");
+    yGroup.selectAll("text").attr("x", -10).attr("fill", THEME.mist).attr("font-size", "12px").attr("font-family", "inherit");
     yGroup.select(".domain").remove();
 
     const xAxis = d3
@@ -229,7 +229,7 @@ export class ChartRenderer {
       .tickFormat(d3.timeFormat("%Y"));
 
     const xGroup = g.append("g").attr("class", "axis-x").attr("transform", `translate(0,${height})`).call(xAxis);
-    xGroup.selectAll("text").attr("y", 15).attr("fill", THEME.mist).attr("font-size", "11px").attr("letter-spacing", "0.05em").attr("font-family", "inherit");
+    xGroup.selectAll("text").attr("y", 15).attr("fill", THEME.mist).attr("font-size", "12px").attr("letter-spacing", "0.05em").attr("font-family", "inherit");
     xGroup.select(".domain").attr("stroke", "rgba(16, 27, 38, 0.15)");
     xGroup.selectAll(".tick line").attr("stroke", "rgba(16, 27, 38, 0.15)");
 
@@ -339,7 +339,7 @@ export class ChartRenderer {
 
     const yAxis = d3.axisLeft(yCommits).ticks(3).tickFormat((v) => Math.round(v));
     const yG = g.append("g").call(yAxis);
-    yG.selectAll("text").attr("fill", THEME.mist).attr("font-size", "9px");
+    yG.selectAll("text").attr("fill", THEME.mist).attr("font-size", "12px");
     yG.selectAll("path, line").attr("stroke", "rgba(16, 27, 38, 0.15)");
 
     this.stripScrubber = g
