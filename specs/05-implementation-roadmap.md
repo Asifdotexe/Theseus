@@ -30,6 +30,6 @@
 - [x] Remove legacy "Request a repository" form and bloated SEO FAQ accordion from the main reading flow.
 
 ## Phase 5: Verification & Launch
-- [ ] Test responsive layouts (desktop, tablet, mobile) and `prefers-reduced-motion`.
-- [ ] Verify keyboard navigation (`Cmd/Ctrl+K`, tab order, aria labels) and Lighthouse accessibility/performance.
-- [ ] Deploy to Cloudflare Workers (`wrangler deploy`) and verify all 4 screens against live `public/data/observatory/` JSONs.
+- [x] Test responsive layouts (desktop, tablet, mobile) and `prefers-reduced-motion`.
+- [x] Verify keyboard navigation (`Cmd/Ctrl+K`, tab order, aria labels) and Lighthouse accessibility/performance.
+- [x] Deploy to Cloudflare Workers (`wrangler deploy`) and verify all 4 screens against live `public/data/observatory/` JSONs.

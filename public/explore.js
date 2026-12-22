@@ -2,6 +2,9 @@
  * explore.js - Corpus Explorer (#explore) filterable directory & scatter map.
  */
 
+import { THEME, formatEraLabel, formatQuarter } from "./theme.js";
+import { enhanceGlideSelect } from "./ui.js";
+
 const PAGE_SIZE = 50;
 
 function getSizeTier(lines) {
@@ -44,12 +47,12 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
 
   root.innerHTML = `
     <header class="obs-header">
-      <h1>Corpus Explorer</h1>
-      <p>Search, filter, and compare all ${repos.length.toLocaleString()} repositories in the ${indexData.quarter || "2026_Q4"} index. Click any repository to inspect its geological strata.</p>
+      <h1>Browse all ${repos.length.toLocaleString()} ships</h1>
+      <p>Search and compare every repository in the ${formatQuarter(indexData.quarter) || "current"} index. Select any row or dot to inspect its history.</p>
     </header>
 
     <div class="explorer-controls">
-      <input type="text" id="exp-search" class="explorer-search" placeholder="Filter by owner/repo…" />
+      <input type="text" id="exp-search" class="explorer-search" placeholder="Filter by owner/repo" />
       <select id="exp-lang" class="explorer-select" aria-label="Filter by language">
         <option value="">All Languages</option>
         ${languages.map((l) => `<option value="${l}">${l}</option>`).join("")}
@@ -76,9 +79,14 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
     <div id="exp-scatter-card" class="obs-card hidden" style="margin-bottom: 1.5rem">
       <div class="obs-card-head">
         <div>
-          <h2 class="obs-card-title">Corpus Map: Size vs. Mean Code Age</h2>
-          <p class="obs-card-sub">Log source lines (X) vs. mean age in years (Y), sized by stars. Click any dot to open its observatory.</p>
+          <h2 class="obs-card-title">Do larger repositories hold older code?</h2>
+          <p class="obs-card-sub">How does codebase size (log source lines, X) relate to average line lifespan in years (Y)? Click any dot to inspect.</p>
         </div>
+      </div>
+      <div class="obs-chart-legend" style="margin-bottom:8px">
+        <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${THEME.era.pre_2018}"></span>Pre-2018</span>
+        <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${THEME.era["2018_2022"]}"></span>2018–2022</span>
+        <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${THEME.era["2023_2026"]}"></span>2023–2026</span>
       </div>
       <div id="exp-scatter-chart"></div>
     </div>
@@ -92,15 +100,15 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
       <table class="explorer-table">
         <thead>
           <tr>
-            <th data-sort="repo_id">Repository</th>
-            <th data-sort="primary_language">Language</th>
-            <th data-sort="era_cohort">Era</th>
-            <th data-sort="stargazer_count">Stars</th>
-            <th data-sort="latest_source_lines">Source Lines</th>
-            <th data-sort="latest_mean_age_years">Mean Age (yrs)</th>
-            <th data-sort="months_captured">Months</th>
-            <th data-sort="latest_ai_share">AI %</th>
-            <th data-sort="latest_bot_share">Bot %</th>
+            <th tabindex="0" role="button" aria-sort="none" data-sort="repo_id">Repository</th>
+            <th tabindex="0" role="button" aria-sort="none" data-sort="primary_language">Language</th>
+            <th tabindex="0" role="button" aria-sort="none" data-sort="era_cohort">Era</th>
+            <th tabindex="0" role="button" aria-sort="descending" data-sort="stargazer_count">Stars</th>
+            <th tabindex="0" role="button" aria-sort="none" data-sort="latest_source_lines">Lines of code</th>
+            <th tabindex="0" role="button" aria-sort="none" data-sort="latest_mean_age_years">Avg line lifespan</th>
+            <th tabindex="0" role="button" aria-sort="none" data-sort="months_captured">Months</th>
+            <th tabindex="0" role="button" aria-sort="none" data-sort="latest_ai_share">AI %</th>
+            <th tabindex="0" role="button" aria-sort="none" data-sort="latest_bot_share">Bot %</th>
           </tr>
         </thead>
         <tbody id="exp-tbody"></tbody>
@@ -119,6 +127,7 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
   const eraEl = root.querySelector("#exp-era");
   const sizeEl = root.querySelector("#exp-size");
   const statusEl = root.querySelector("#exp-status");
+  [langEl, eraEl, sizeEl, statusEl].forEach((el) => enhanceGlideSelect(el));
   const mapToggle = root.querySelector("#exp-map-toggle");
   const mapCard = root.querySelector("#exp-scatter-card");
   const tbody = root.querySelector("#exp-tbody");
@@ -166,13 +175,14 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
     prevBtn.disabled = state.page <= 1;
     nextBtn.disabled = state.page >= totalPages;
 
-    tbody.innerHTML = slice
-      .map(
-        (r) => `
+    tbody.innerHTML = slice.length
+      ? slice
+          .map(
+            (r) => `
       <tr data-slug="${r.slug}">
         <td class="explorer-repo-name">${r.repo_id}</td>
         <td>${r.primary_language || "--"}</td>
-        <td>${r.era_cohort || "--"}</td>
+        <td>${formatEraLabel(r.era_cohort) || "--"}</td>
         <td>${(r.stargazer_count ?? 0).toLocaleString()}</td>
         <td>${(r.latest_source_lines ?? 0).toLocaleString()}</td>
         <td>${r.latest_mean_age_years != null ? r.latest_mean_age_years.toFixed(2) : "--"}</td>
@@ -180,8 +190,9 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
         <td>${r.latest_ai_share != null ? r.latest_ai_share.toFixed(2) + "%" : "--"}</td>
         <td>${r.latest_bot_share != null ? r.latest_bot_share.toFixed(2) + "%" : "--"}</td>
       </tr>`
-      )
-      .join("");
+          )
+          .join("")
+      : `<tr><td colspan="9" style="text-align:center;padding:28px 16px;color:var(--mist)">No repositories match the current filters. <button type="button" id="exp-reset-filters" class="obs-mini-btn" style="margin-left:8px">Reset filters</button></td></tr>`;
 
     if (state.showMap) {
       if (!scatterCircles) {
@@ -206,12 +217,23 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
   }
 
   tbody.addEventListener("click", (e) => {
+    if (e.target.closest("#exp-reset-filters")) {
+      state.query = ""; state.language = ""; state.era = ""; state.size = ""; state.status = ""; state.page = 1;
+      searchEl.value = "";
+      [langEl, eraEl, sizeEl, statusEl].forEach((sel) => {
+        sel.value = "";
+        sel.dispatchEvent(new Event("change"));
+      });
+      update();
+      return;
+    }
     const tr = e.target.closest("tr[data-slug]");
     if (tr) onSelectRepo(tr.dataset.slug);
   });
 
-  root.querySelectorAll(".explorer-table th[data-sort]").forEach((th) => {
-    th.addEventListener("click", () => {
+  const headerEls = root.querySelectorAll(".explorer-table th[data-sort]");
+  headerEls.forEach((th) => {
+    const activateSort = () => {
       const key = th.dataset.sort;
       if (state.sortKey === key) {
         state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
@@ -219,8 +241,25 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
         state.sortKey = key;
         state.sortDir = typeof repos[0]?.[key] === "number" ? "desc" : "asc";
       }
+      headerEls.forEach((h) =>
+        h.setAttribute(
+          "aria-sort",
+          h.dataset.sort === state.sortKey
+            ? state.sortDir === "asc"
+              ? "ascending"
+              : "descending"
+            : "none"
+        )
+      );
       state.page = 1;
       update({ refilter: true });
+    };
+    th.addEventListener("click", activateSort);
+    th.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        activateSort();
+      }
     });
   });
 
@@ -257,7 +296,7 @@ function buildScatterMapOnce(container, allRepos, onSelectRepo) {
 
   const W = 900;
   const H = 360;
-  const m = { top: 16, right: 24, bottom: 42, left: 54 };
+  const m = { top: 16, right: 24, bottom: 42, left: 66 };
   const iw = W - m.left - m.right;
   const ih = H - m.top - m.bottom;
 
@@ -281,23 +320,34 @@ function buildScatterMapOnce(container, allRepos, onSelectRepo) {
     .domain([0, d3.max(pts, (d) => d.stargazer_count || 0) || 1000])
     .range([2.5, 10]);
 
-  const eraColor = {
-    pre_2018: "oklch(72% 0.16 65)",
-    "2018_2022": "oklch(62% 0.09 165)",
-    "2023_2026": "oklch(68% 0.14 195)",
-  };
+  const eraColor = THEME.era;
+
+  g.append("g").attr("class", "swd-grid").call(d3.axisLeft(y).ticks(5).tickSize(-iw).tickFormat(""));
+  g.append("g").attr("class", "swd-grid").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5).tickSize(-ih).tickFormat(""));
+  g.selectAll(".swd-grid path.domain").remove();
+  g.selectAll(".swd-grid line").attr("stroke", "rgba(16, 27, 38, 0.08)").attr("stroke-dasharray", "2,3");
 
   g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5, "~s"));
   g.append("g").call(d3.axisLeft(y).ticks(5));
-  g.selectAll(".tick text, .domain, .tick line").attr("fill", "oklch(65% 0.015 255)").attr("stroke", "oklch(25% 0.01 260)");
+  g.selectAll(".tick text, .domain, .tick line").attr("fill", THEME.mist).attr("stroke", "rgba(16, 27, 38, 0.15)");
 
   g.append("text")
     .attr("x", iw / 2)
     .attr("y", ih + 34)
     .attr("text-anchor", "middle")
-    .attr("fill", "oklch(45% 0.015 255)")
-    .style("font-size", "11px")
+    .attr("fill", THEME.frost)
+    .style("font-size", "12px")
     .text("Latest Source Lines (log scale)");
+
+  g.append("text")
+    .attr("class", "swd-y-label")
+    .attr("transform", "rotate(-90)")
+    .attr("x", -ih / 2)
+    .attr("y", -46)
+    .attr("text-anchor", "middle")
+    .attr("fill", THEME.frost)
+    .style("font-size", "12px")
+    .text("Avg line lifespan (years)");
 
   g.selectAll("circle")
     .data(pts)
@@ -306,9 +356,9 @@ function buildScatterMapOnce(container, allRepos, onSelectRepo) {
     .attr("cx", (d) => x(d.latest_source_lines))
     .attr("cy", (d) => y(d.latest_mean_age_years))
     .attr("r", (d) => rScale(d.stargazer_count || 0))
-    .attr("fill", (d) => eraColor[d.era_cohort] || "oklch(68% 0.14 195)")
-    .attr("fill-opacity", 0.6)
-    .attr("stroke", "oklch(2.5% 0.005 260)")
+    .attr("fill", (d) => eraColor[d.era_cohort] || THEME.terracotta)
+    .attr("fill-opacity", 0.65)
+    .attr("stroke", THEME.limestone)
     .attr("stroke-width", 0.6)
     .style("cursor", "pointer")
     .each(function (d) {

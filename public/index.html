@@ -119,11 +119,11 @@
         <!-- Preload critical assets for Core Web Vitals -->
         <link rel="preload" href="style.css" as="style" />
 
-        <!-- Typography: Playfair Display (Serif) & JetBrains Mono (Mono) -->
+        <!-- Typography: Playfair Display (Display), Newsreader (Prose), JetBrains Mono (Tabular Figures) -->
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link
-            href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap"
+            href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..500;1,6..72,400&family=Playfair+Display:wght@400;500;600&display=swap"
             rel="stylesheet"
         />
         <link rel="stylesheet" href="style.css" />
@@ -132,33 +132,33 @@
 
     <body>
         <noscript>
-            <div style="padding: 20px; background-color: #f8d7da; color: #721c24; text-align: center; font-family: sans-serif;">
+            <div style="padding: 20px; background-color: #f8e5e2; color: #7b1e14; text-align: center; font-family: sans-serif;">
                 <strong>JavaScript is required to run the Ship of Theseus code visualizer.</strong><br/>
                 This interactive tool visualizes Git history data using D3.js.
-                <a href="https://github.com/Asifdotexe/Theseus" style="color: #721c24; font-weight: bold; text-decoration: underline;">Visit the GitHub Repository</a> for more details and screenshots.
+                <a href="https://github.com/Asifdotexe/Theseus" style="color: #7b1e14; font-weight: bold; text-decoration: underline;">Visit the GitHub Repository</a> for more details and screenshots.
             </div>
         </noscript>
-
-        <div class="noise-overlay"></div>
 
         <!-- Persistent Top Observatory Bar -->
         <nav class="observatory-bar" aria-label="Observatory Navigation">
             <div class="obs-bar-inner">
                 <a href="#global" class="obs-brand">
-                    <img src="assets/theseus_favicon.png" alt="" class="obs-emblem" width="24" height="24" />
+                    <svg class="obs-emblem" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M3 16c4 3 14 3 18 0l-2 4H5l-2-4Z" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M12 4v12M12 4l6 8h-6" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                    </svg>
                     <span class="obs-title">Ship of Theseus</span>
-                    <span class="obs-badge" id="obs-dataset-badge">2026_Q4 · 1,846 Repos</span>
                 </a>
 
-                <div class="obs-nav-pills" role="tablist" aria-label="Observatory Screens">
-                    <a href="#global" class="obs-pill active" data-route="global" role="tab" aria-selected="true">Global Index</a>
-                    <a href="#explore" class="obs-pill" data-route="explore" role="tab" aria-selected="false">Corpus Explorer</a>
-                    <a href="#repo" class="obs-pill" data-route="repo" role="tab" aria-selected="false">Repo Observatory</a>
-                    <a href="#methodology" class="obs-pill" data-route="methodology" role="tab" aria-selected="false">Hypotheses &amp; Method</a>
+                <div class="obs-nav-pills" role="tablist" aria-label="Observatory Navigation">
+                    <a href="#global" class="obs-pill active" data-route="global" role="tab" aria-selected="true">The Paradox</a>
+                    <a href="#explore" class="obs-pill" data-route="explore" role="tab" aria-selected="false">Browse Ships</a>
+                    <a href="#repo" class="obs-pill" data-route="repo" role="tab" aria-selected="false">Inspect a Ship</a>
+                    <a href="#methodology" class="obs-pill" data-route="methodology" role="tab" aria-selected="false">What We Proved</a>
                 </div>
 
                 <button type="button" id="cmdk-trigger" class="cmdk-trigger" aria-label="Quick jump to repository (Ctrl+K or Cmd+K)">
-                    <span class="cmdk-label">Jump to repo…</span>
+                    <span class="cmdk-label">Jump to repo</span>
                     <kbd class="cmdk-kbd" id="cmdk-kbd-hint">Ctrl K</kbd>
                 </button>
             </div>
@@ -170,7 +170,7 @@
             <div class="cmdk-panel">
                 <div class="cmdk-search-row">
                     <label id="cmdk-input-label" for="cmdk-input" class="visually-hidden">Search repositories</label>
-                    <input type="text" id="cmdk-input" class="cmdk-input" placeholder="Search 1,846 repositories (e.g. facebook/react, tokio-rs/tokio)…" autocomplete="off" />
+                    <input type="text" id="cmdk-input" class="cmdk-input" placeholder="Search repositories by owner, name, or language" autocomplete="off" />
                     <button type="button" id="cmdk-close" class="cmdk-esc" aria-label="Close">ESC</button>
                 </div>
                 <ul id="cmdk-results" class="cmdk-results" role="listbox"></ul>
@@ -181,7 +181,7 @@
             <!-- SCREEN 1: GLOBAL OBSERVATORY (#global) -->
             <section id="screen-global" class="observatory-screen" aria-label="Global Index">
                 <div id="global-root">
-                    <div class="obs-loading">Loading global observatory telemetry…</div>
+                    <div class="obs-loading">Loading observatory data...</div>
                 </div>
             </section>
 
@@ -302,14 +302,14 @@
                 ></div>
 
                 <div id="temporal-hud" class="temporal-hud" aria-live="polite">
-                    <div class="hud-cell"><span class="hud-label">Snapshot</span><span class="hud-val" id="hud-date">----</span></div>
-                    <div class="hud-cell"><span class="hud-label">Foundation</span><span class="hud-val" id="hud-foundation">--</span></div>
-                    <div class="hud-cell"><span class="hud-label">Mean Age</span><span class="hud-val" id="hud-age">--</span></div>
-                    <div class="hud-cell"><span class="hud-label">Total Lines</span><span class="hud-val" id="hud-lines">--</span></div>
+                    <div class="hud-cell"><span class="hud-label">Month</span><span class="hud-val" id="hud-date">----</span></div>
+                    <div class="hud-cell"><span class="hud-label">Original timber</span><span class="hud-val" id="hud-foundation">--</span></div>
+                    <div class="hud-cell"><span class="hud-label">Avg line lifespan</span><span class="hud-val" id="hud-age">--</span></div>
+                    <div class="hud-cell"><span class="hud-label">Total lines</span><span class="hud-val" id="hud-lines">--</span></div>
                     <div class="hud-cell"><span class="hud-label">Commits</span><span class="hud-val" id="hud-commits">--</span></div>
                     <div class="hud-cell"><span class="hud-label">Authors</span><span class="hud-val" id="hud-authors">--</span></div>
-                    <div class="hud-cell"><span class="hud-label">Automation</span><span class="hud-val" id="hud-automation">--</span></div>
-                    <span id="hud-bulk-flag" class="hud-bulk-flag hidden">Bulk Event</span>
+                    <div class="hud-cell"><span class="hud-label">Bots &amp; AI</span><span class="hud-val" id="hud-automation">--</span></div>
+                    <span id="hud-bulk-flag" class="hud-bulk-flag hidden">Bulk rewrite</span>
                 </div>
 
                 <div id="chart-container" class="chart-wrapper">
@@ -328,7 +328,12 @@
                     ></svg>
                     <div class="activity-strip-wrap">
                         <div class="activity-strip-head">
-                            <span>Monthly Commits, AI (ember), Bots (nebula) &amp; Authors (seafoam)</span>
+                            <span class="obs-chart-legend" style="margin:0;gap:12px">
+                                <span>Monthly Commits</span>
+                                <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:var(--ember)"></span>AI</span>
+                                <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:var(--nebula)"></span>Bots</span>
+                                <span class="obs-legend-item"><span class="obs-legend-swatch" style="background:var(--seafoam)"></span>Authors</span>
+                            </span>
                             <span>● Bulk Event Suspected</span>
                         </div>
                         <svg id="activity-strip" class="activity-strip-svg" aria-label="Monthly commit and automation activity"></svg>
@@ -424,23 +429,23 @@
                 </div>
                 <div class="insight-card surface-panel" id="card-age">
                     <h3 class="card-title">
-                        What's the average code age?
+                        How long does one line live on average?
                         <span
                             class="help-icon"
                             tabindex="0"
-                            data-tooltip="Average age of all code lines in today's codebase"
+                            data-tooltip="Average lifespan of all lines still present in this snapshot"
                             >?</span
                         >
                     </h3>
                     <div class="card-content">
                         <p class="metric-value" id="mean-code-age">--</p>
-                        <p class="metric-label">Average code age</p>
+                        <p class="metric-label">Average line lifespan</p>
                     </div>
                 </div>
             </section>
 
             <section class="fossil-finder surface-panel">
-                <h2 class="section-title">The Relic Chamber</h2>
+                <h2 class="section-title">Relic chamber</h2>
                 <p class="fossil-hint">
                     Click the file path below to view the exact line on GitHub
                 </p>
@@ -496,8 +501,8 @@
             <section class="obs-card" id="repo-deps-panel" style="margin-top: 2rem">
                 <div class="obs-card-head">
                     <div>
-                        <h2 class="obs-card-title">Declared Dependencies &amp; Automation</h2>
-                        <p class="obs-card-sub">Runtime and dev packages grouped by ecosystem. Click any package to explore ecosystem migrations.</p>
+                        <h2 class="obs-card-title">Dependencies and automation</h2>
+                        <p class="obs-card-sub">Runtime and dev packages by ecosystem, alongside commit automation.</p>
                     </div>
                 </div>
                 <div id="repo-deps-body"></div>
@@ -512,10 +517,11 @@
                 </div>
             </section>
 
+            <div id="source-stack-root"></div>
+
             <footer class="footer">
                 <p class="footer-text">
-                    &copy; 2026 Made by Asif Sayyed. Reflecting the nature of
-                    change.
+                    &copy; 2026 Asif Sayyed · Ship of Theseus
                 </p>
             </footer>
         </main>
