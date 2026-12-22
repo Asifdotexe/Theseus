@@ -415,6 +415,7 @@ svg [font-size="10"] { font-size: 12px; }
 .obs-chart-legend {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 8px 16px;
     margin-bottom: 12px;
     min-height: 24px;
@@ -485,6 +486,9 @@ svg [font-size="10"] { font-size: 12px; }
     padding: 12px;
     align-items: center;
 }
+
+/* UA default placeholder #757575 = 3.9:1 on --abyss; --frost = 5.4:1. */
+::placeholder { color: var(--frost); opacity: 1; }
 
 .explorer-search {
     flex: 1 1 220px;
@@ -633,7 +637,7 @@ svg [font-size="10"] { font-size: 12px; }
     justify-content: space-between;
     font-size: 0.7rem;
     color: var(--frost);
-    padding: 0 4px 4px;
+    padding: 0 4px 4px 0;
     flex-wrap: wrap;
     gap: 8px;
 }

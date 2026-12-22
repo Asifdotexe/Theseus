@@ -59,6 +59,12 @@ assert.match(
   /\.rubber-indicator\s*\{[^}]*var\(--ease-out\)/s,
   "Expected .rubber-indicator transition to use var(--ease-out)"
 );
+// Placeholder must be tinted: UA default #757575 fails AA (3.9:1) on --abyss #e7edf1.
+assert.match(
+  cssText,
+  /::placeholder\s*\{[^}]*color:\s*var\(--frost\)/s,
+  "Expected ::placeholder rule tinted with var(--frost) (>= 4.5:1 on input backgrounds)"
+);
 
 // Font-size floors (round 2): CSS functional UI >= 11px, JS chart text >= 12px.
 {
@@ -302,6 +308,48 @@ try {
   assert.equal(scatterLegendCount, 3, `Expected 3-era scatter legend items, got ${scatterLegendCount}`);
   assert.equal(await page.locator("#exp-scatter-chart .swd-y-label").count(), 1, "Expected Y-axis label on scatter chart");
   await assertCleanSvgGeometry(page, "explore:scatter");
+
+  // Placeholder contrast (WCAG AA >= 4.5:1) — catches UA-default #757575 regressions.
+  const phReport = await page.evaluate(() => {
+    const parse = (str) => {
+      const m = str.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/);
+      return m ? [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])] : [0, 0, 0, 1];
+    };
+    const lum = ([r, g, b]) => {
+      const f = (c) => {
+        const s = c / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const ratio = (c1, c2) => {
+      const l1 = lum(c1);
+      const l2 = lum(c2);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
+    const effBg = (el) => {
+      let n = el;
+      while (n) {
+        const [r, g, b, a] = parse(getComputedStyle(n).backgroundColor);
+        if (a > 0) return [r, g, b];
+        n = n.parentElement;
+      }
+      return [255, 255, 255];
+    };
+    const out = {};
+    for (const el of document.querySelectorAll("input[placeholder]")) {
+      const bg = effBg(el);
+      const [r, g, b, a] = parse(getComputedStyle(el, "::placeholder").color);
+      const fg = [r * a + bg[0] * (1 - a), g * a + bg[1] * (1 - a), b * a + bg[2] * (1 - a)];
+      out[el.id || el.name || el.tagName] = Math.round(ratio(fg, bg) * 100) / 100;
+    }
+    return out;
+  });
+  console.log("Placeholder contrast ratios:", JSON.stringify(phReport));
+  assert.ok("exp-search" in phReport, `Expected #exp-search placeholder in report, got keys: ${Object.keys(phReport).join(", ")}`);
+  for (const [id, val] of Object.entries(phReport)) {
+    assert.ok(val >= 4.5, `Placeholder WCAG AA failed for #${id}: ${val} < 4.5`);
+  }
 
   await page.fill("#exp-search", "zzzz_no_match_xyz");
   await page.waitForSelector("#exp-reset-filters");
