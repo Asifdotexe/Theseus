@@ -97,12 +97,13 @@ assert.match(
 const CHROME_CANDIDATES = [
   "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium",
+  "/usr/bin/chromium-browser",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
 ];
 
 const executablePath = CHROME_CANDIDATES.find((p) => fs.existsSync(p));
-if (!executablePath) {
-  throw new Error("No local Chrome or Edge binary found.");
-}
 
 const require = createRequire(import.meta.url);
 const pwEntry = process.env.NODE_PATH
@@ -152,7 +153,7 @@ async function assertCleanSvgGeometry(page, label) {
 }
 
 const browser = await chromium.launch({
-  executablePath,
+  ...(executablePath ? { executablePath } : {}),
   headless: true,
 });
 

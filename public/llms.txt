@@ -15,4 +15,4 @@
 
 ## Full Context
 For a complete dump of this project's capabilities and architecture, AI agents can read the full context file at:
-[Full Project Details](https://theseus.sayyedasif.com/llms-full.txt)
+[Full Project Details](https://theseus.asifdotexe.workers.dev/llms-full.txt)
