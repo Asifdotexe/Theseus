@@ -1018,3 +1018,51 @@ svg [font-size="10"] { font-size: 12px; }
 .source-stack__excerpt { margin-top: 5px; font-size: 0.78rem; line-height: 1.42; color: var(--ss-muted); }
 @media (min-width: 1360px) { .source-stack { position: fixed; right: 16px; bottom: 20px; margin-top: 0; z-index: 150; justify-content: flex-end; } }
 @media (prefers-reduced-motion: reduce) { .source-stack { --ss-spring: 0ms; --ss-fade: 0ms; } .source-stack *, .source-stack *::before, .source-stack *::after { transition-duration: 0ms !important; transition-delay: 0ms !important; } }
+
+/* Submit Repo CTA (#explore)
+   ========================================================================== */
+
+.submit-ship-cta {
+    margin-top: 28px;
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-card);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.submit-ship-title {
+    font-family: var(--font-serif);
+    font-size: 1.05rem;
+    font-weight: 500;
+    color: var(--ice);
+}
+
+.submit-ship-sub {
+    font-size: 0.78rem;
+    color: var(--mist);
+    margin-top: 2px;
+}
+
+.submit-ship-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 7px 14px;
+    background: var(--abyss);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--r-ctrl);
+    color: var(--seafoam);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: border-color var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out);
+}
+
+.submit-ship-btn:hover { border-color: var(--seafoam); }
+.submit-ship-btn:active { transform: scale(0.98); }

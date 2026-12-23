@@ -120,6 +120,20 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
       <span id="exp-page-num"></span>
       <button type="button" id="exp-next" class="obs-mini-btn">Next →</button>
     </div>
+    <section class="submit-ship-cta" aria-label="Submit a repository">
+          <div>
+            <h2 class="submit-ship-title">Send a ship to the dockyard</h2>
+            <p class="submit-ship-sub">Got a repo you want tracked? Suggest your own or nominate any public GitHub project for the next scrape.</p>
+          </div>
+          <a
+            href="https://github.com/Asifdotexe/theseus-dockyard/issues/new?template=submit-repo.yml&title=Repo+Request%3A+"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="submit-ship-btn"
+          >
+            Submit a repository →
+          </a>
+      </section>
   `;
 
   const searchEl = root.querySelector("#exp-search");
