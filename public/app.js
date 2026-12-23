@@ -37,7 +37,6 @@ class TheseusObservatory {
     this.repos = [];
     this.featuredRepos = [];
 
-    this.currentData = null;
     this.currentSlug = null;
     this.years = [];
     this.points = [];
@@ -270,7 +269,7 @@ class TheseusObservatory {
   }
 
   async loadRepo(slug) {
-    if (this.currentSlug === slug && this.currentData) {
+    if (this.currentSlug === slug && this.points.length) {
       this.renderChart();
       return;
     }
@@ -286,9 +285,8 @@ class TheseusObservatory {
 
     try {
       const data = await fetchObservatoryRepo(slug, signal);
-      const { currentData, years, points } = processSnapshots(data.snapshots);
+      const { years, points } = processSnapshots(data.snapshots);
 
-      this.currentData = currentData;
       this.years = years;
       this.points = points;
       this.fossils = data.fossils || {};
@@ -306,7 +304,7 @@ class TheseusObservatory {
         ].filter(Boolean).join(" · ");
       }
       if (this.repoSubtitle) {
-        this.repoSubtitle.textContent = `Tracking ${currentData.length} monthly snapshots (${years[0] || "--"}–${years[years.length - 1] || "--"}).`;
+        this.repoSubtitle.textContent = `Tracking ${points.length} monthly snapshots (${years[0] || "--"}–${years[years.length - 1] || "--"}).`;
       }
       if (this.repoDescription) {
         this.repoDescription.innerHTML = meta.url
@@ -354,7 +352,7 @@ class TheseusObservatory {
   debouncedRender() {
     clearTimeout(this.resizeTimer);
     this.resizeTimer = setTimeout(() => {
-      if (this.currentData && !this.screens.repo.classList.contains("hidden")) {
+      if (this.points.length && !this.screens.repo.classList.contains("hidden")) {
         this.renderChart();
       }
     }, 100);
@@ -368,7 +366,7 @@ class TheseusObservatory {
       document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       this.vizMode = btn.dataset.mode;
-      if (this.currentData) this.renderChart();
+      if (this.points.length) this.renderChart();
     });
   }
 
@@ -380,7 +378,7 @@ class TheseusObservatory {
       document.querySelectorAll(".scale-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       this.yScaleMode = btn.dataset.scale;
-      if (this.currentData) this.renderChart();
+      if (this.points.length) this.renderChart();
     });
   }
 

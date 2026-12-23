@@ -2,7 +2,6 @@
  * api.js - Observatory data fetching and snapshot normalization.
  */
 
-let indexCache = null;
 let globalSummaryCache = null;
 let languagesCache = null;
 let reposIndexCache = null;
@@ -47,18 +46,6 @@ export async function fetchReposIndex() {
   return reposIndexCache;
 }
 
-/**
- * Fetch and cache the full observatory index (fallback).
- * @returns {Promise<object>}
- */
-export async function fetchObservatoryIndex() {
-  if (indexCache) return indexCache;
-  indexCache = fetch("data/observatory/index.json").then((res) => {
-    if (!res.ok) throw new Error(`HTTP ${res.status} loading index.json`);
-    return res.json();
-  });
-  return indexCache;
-}
 
 /**
  * Fetch and cache the global telemetry bundle (Wrapped metrics, migrations, AI/bot, H1-H6).
@@ -108,7 +95,7 @@ export async function fetchObservatoryRepo(slug, signal) {
 
   return {
     ...raw,
-    snapshots: raw.timeline || raw.snapshots || [],
+    snapshots: raw.timeline || [],
     fossils: fossilsObj,
     fossilsList: Array.isArray(raw.fossils) ? raw.fossils : [],
   };
@@ -116,7 +103,6 @@ export async function fetchObservatoryRepo(slug, signal) {
 
 /**
  * Clean, sort, and structure snapshot/timeline records into D3 stack-ready points.
- * Supports both `strata` (observatory schema) and `composition` (legacy schema).
  *
  * @param {Array<object>} rawSnapshots
  * @returns {{currentData: Array<object>, years: Array<string>, points: Array<object>}}
@@ -138,7 +124,7 @@ export function processSnapshots(rawSnapshots) {
 
   const yearSet = new Set();
   currentData.forEach((d) => {
-    const strata = d.strata || d.composition;
+    const strata = d.strata;
     if (strata && typeof strata === "object") {
       Object.keys(strata).forEach((y) => yearSet.add(y));
     }
@@ -146,7 +132,7 @@ export function processSnapshots(rawSnapshots) {
   const years = Array.from(yearSet).sort();
 
   const points = currentData.map((d) => {
-    const strata = d.strata || d.composition || {};
+    const strata = d.strata || {};
     const totalLines = Object.values(strata).reduce(
       (acc, val) => acc + (typeof val === "number" ? val : 0),
       0

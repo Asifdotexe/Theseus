@@ -4,8 +4,8 @@
   "description": "An interactive data visualization tool that tracks codebase evolution over time.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#e7edf1",
+  "theme_color": "#e7edf1",
   "icons": [
     {
       "src": "assets/theseus_favicon.png",

@@ -194,14 +194,9 @@ export function renderGlobalObservatory(root, indexData, telemetryData) {
     return bestIdx;
   };
 
-  const syncHorizonTab = (months) => {
-    const btns = [...horizonGroup.querySelectorAll(".horizon-btn")];
-    const idx = btns.findIndex((b) => parseInt(b.dataset.months, 10) === months);
-    if (idx >= 0) horizonGooey?.go(idx, true);
-  };
 
   const initIdx = findNearestIdx(12);
-  const horizonGooey = initGooeyNav(horizonGroup, {
+  initGooeyNav(horizonGroup, {
     initialActiveIndex: 1,
     onChange: (_idx, btn) => {
       const months = parseInt(btn.dataset.months, 10);
