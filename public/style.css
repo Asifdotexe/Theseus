@@ -109,9 +109,6 @@ body {
 
 .obs-title { font-family: var(--font-serif); font-size: 1.05rem; font-weight: 500; letter-spacing: -0.01em; }
 
-.obs-badge {
-    font-size: 0.72rem;
-    color: var(--mist);
     border-left: 1px solid var(--hairline-strong);
     padding-left: 10px;
     white-space: nowrap;
@@ -257,7 +254,7 @@ body {
     line-height: 1.12;
     letter-spacing: -0.02em;
     text-wrap: balance;
-    
+
     color: var(--ice);
     margin-bottom: 8px;
 }
@@ -275,48 +272,8 @@ body {
 .philosophy-link:hover,
 .fossil-link:hover { border-bottom-color: var(--seafoam); }
 
-/* Hero Telemetry Strip (Asymmetric)
-   ========================================================================== */
-
-.telemetry-hero-strip { display: grid; grid-template-columns: 1.35fr 1fr 1fr 1fr; gap: 12px; margin-bottom: 28px; }
-
-.telemetry-stat {
-    background: var(--surface);
-    border: 1px solid var(--hairline);
-    border-radius: var(--r-card);
-    padding: 16px 20px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-}
-
-.telemetry-stat.primary { border-color: rgba(168, 50, 36, 0.35); }
-
-.telemetry-stat-label { font-size: 0.75rem; color: var(--mist); margin-bottom: 8px; }
-
-.telemetry-stat-value {
-    font-family: var(--font-serif);
-    font-size: clamp(1.55rem, 2.6vw, 2.15rem);
-    font-weight: 500;
-    color: var(--ice);
-    line-height: 1.05;
-}
-
-.telemetry-stat.primary .telemetry-stat-value { color: var(--seafoam); }
-
-.telemetry-stat-sub { margin-top: 8px; font-size: 0.72rem; color: var(--frost); }
-
 /* Sub-tabs & Control Groups
    ========================================================================== */
-
-.obs-subtabs {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 24px;
-    border-bottom: 1px solid var(--hairline);
-    padding-bottom: 12px;
-    flex-wrap: wrap;
-}
 
 .obs-subtab {
     background: transparent;
@@ -336,8 +293,6 @@ body {
 
 .obs-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .obs-chart-stack { display: flex; flex-direction: column; gap: 24px; }
-.obs-grid-asym { display: grid; grid-template-columns: 1.45fr 1fr; gap: 20px; align-items: start; }
-.obs-inset { padding: 12px 0 12px 18px; border-left: 1px solid var(--hairline); }
 .obs-ledger { border-top: 1px solid var(--hairline); padding-top: 22px; margin-top: 22px; }
 
 .obs-card {
@@ -723,18 +678,6 @@ svg [font-size="10"] { font-size: 12px; }
     gap: 8px;
 }
 
-.help-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 16px;
-    height: 16px;
-    border-radius: var(--r-tag);
-    border: 1px solid var(--hairline);
-    color: var(--frost);
-    font-size: 0.7rem;
-    flex-shrink: 0;
-}
 
 .metric-value {
     font-family: var(--font-serif);
@@ -966,7 +909,6 @@ svg [font-size="10"] { font-size: 12px; }
 
 .paradox-stage { margin-bottom: 36px; padding-bottom: 28px; border-bottom: 1px solid var(--hairline); }
 .paradox-stage-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 16px; margin-bottom: 16px; }
-.paradox-bar-slot { margin-bottom: 24px; }
 .paradox-figures { display: grid; grid-template-columns: 1.45fr 1fr 1fr; gap: 28px; padding-top: 20px; border-top: 1px solid var(--hairline); align-items: end; }
 .paradox-figure { display: flex; flex-direction: column; gap: 4px; }
 .paradox-q { font-size: 0.88rem; color: var(--mist); }
@@ -986,7 +928,7 @@ svg [font-size="10"] { font-size: 12px; }
 .obs-drilldown[data-state="open"] .drill-title { color: var(--nebula); }
 .obs-drilldown[data-state="open"] .drill-chevron,
 .hyp-drawer[data-state="open"] .drill-chevron { transform: rotate(180deg); color: var(--nebula); }
-.obs-table th[aria-sort]:not([aria-sort="none"]), .footer a:hover { color: var(--nebula); }
+.footer a:hover { color: var(--nebula); }
 .drill-clip { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease; }
 .obs-drilldown[data-state="open"] .drill-clip,
 .hyp-drawer[data-state="open"] .drill-clip { grid-template-rows: 1fr; opacity: 1; }
@@ -998,22 +940,18 @@ svg [font-size="10"] { font-size: 12px; }
    ========================================================================== */
 
 @media (max-width: 960px) {
-    .telemetry-hero-strip { grid-template-columns: repeat(2, 1fr); }
     .paradox-figures { grid-template-columns: 1fr; gap: 16px; }
     .obs-grid-2,
-    .obs-grid-asym,
     .obs-card-head,
     .paradox-stage-head,
     .fossil-grid { grid-template-columns: 1fr; }
     .obs-card-head > div:first-child { min-height: 0; }
-    .obs-inset { padding: 14px 0 0; border-left: none; border-top: 1px solid var(--hairline); }
 }
 
 @media (max-width: 600px) {
     .obs-bar-inner { padding: 10px 16px; }
     .container { padding: 16px; }
     .observatory-screen { max-width: 100%; overflow-x: hidden; }
-    .telemetry-hero-strip { grid-template-columns: 1fr; }
     .obs-card { padding: 16px; }
     .obs-pill { font-size: 0.72rem; padding: 4px 10px; }
     .cmdk-trigger { width: 100%; justify-content: space-between; }
