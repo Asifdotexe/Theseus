@@ -12,9 +12,9 @@
 
 ---
 
-`Theseus` is the **visualization layer** of [The Theseus Index](https://github.com/Asifdotexe/theseus-dockyard) — an interactive observatory that shows how much of a repository's original code survives over time. It renders a stacked area chart of line-age cohorts across **1,846 stratified open-source repositories**, highlights fossils (the oldest surviving lines of code), and evaluates the project's confirmatory hypotheses.
+`Theseus` is the visualization layer of [The Theseus Index](https://github.com/Asifdotexe/theseus-dockyard), an interactive observatory that shows how much of a repository's original code survives over time. A stacked area chart tracks line-age cohorts across 1,846 stratified open-source repositories. The site also flags fossils (the oldest surviving lines of code) and works through the project's confirmatory hypotheses.
 
-The site is pure static assets: HTML, CSS, vanilla JavaScript, and D3.js. No build step.
+The site is static HTML, CSS, vanilla JavaScript, and D3.js. There is no build step.
 
 ## The philosophy
 
@@ -22,10 +22,10 @@ The Ship of Theseus is a thought experiment: if you replace every wooden plank o
 
 Software projects do this constantly. A repository can live for decades. The original developers leave, architectures shift, and eventually, the last line of the original commit is deleted. But the repo keeps its name and URL.
 
-This project visualizes that process. It measures codebase churn by tracking when lines of code were written and how long they survive — so you can:
+This project visualizes that process. It measures codebase churn by tracking when lines of code were written and how long they survive, so you can:
 
 - See how quickly a codebase is turning over. A stable architecture holds onto old code, while a frantic rewrite shows a sudden drop.
-- Find the "fossils" — the oldest surviving lines of code that somehow escaped refactoring.
+- Find the "fossils": the oldest surviving lines of code that somehow escaped refactoring.
 - Look at the history of frameworks like React or Django to see exactly when major rewrites actually shipped.
 
 ## The ecosystem
@@ -38,7 +38,7 @@ This repository only renders data. The data itself lives elsewhere:
 | `theseus-warehouse` | Released dataset: Parquet tables + pre-built observatory JSON bundles | [huggingface.co/datasets/AsifSayyed/theseus-warehouse](https://huggingface.co/datasets/AsifSayyed/theseus-warehouse) |
 | Zenodo archive | Versioned, citable snapshot of the dataset (20.3M rows, Zstd Parquet + checksums) | [zenodo.org/records/25404848](https://zenodo.org/records/25404848) |
 
-Monthly flow: `theseus-dockyard` publishes to Hugging Face → the `sync-warehouse` workflow pulls the observatory bundle into `public/data/observatory/` → the site deploys to Cloudflare Workers.
+Monthly flow: `theseus-dockyard` publishes to Hugging Face, the `sync-warehouse` workflow pulls the observatory bundle into `public/data/observatory/`, and the site deploys to Cloudflare Workers.
 
 ## Where to start
 
@@ -68,8 +68,8 @@ CI validates the observatory JSON, syntax-checks every JS module, runs a 1,846-r
 
 ## Repository layout
 
-- `public/`: The entire site — `index.html`, ES modules (`app.js`, `chart.js`, `explore.js`, `methodology.js`), styles, and `data/observatory/` (synced monthly from Hugging Face)
-- `tools/`: Observatory JSON splitter, 1,846-repo invariant sweep, and verifier scripts
+- `public/`: the whole site, from `index.html` and the ES modules (`app.js`, `chart.js`, `explore.js`, `methodology.js`) to styles and `data/observatory/` (synced monthly from Hugging Face)
+- `tools/`: observatory JSON splitter, 1,846-repo invariant sweep, and verifier scripts
 - `.github/workflows/`: CI checks, monthly warehouse sync, and Cloudflare Workers deploy
 - `wrangler.jsonc`: Cloudflare Workers configuration (static asset serving)
 
