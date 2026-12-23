@@ -489,7 +489,6 @@ export class ChartRenderer {
     years,
     vizMode,
     yScaleMode,
-    milestones = [],
     animDuration = 800,
     reducedMotion = false,
   }) {
@@ -527,7 +526,7 @@ export class ChartRenderer {
     }
 
     const g = this.g;
-    g.selectAll("g.axis-y, g.axis-x, .milestone-marker, path.layer, .scrubber-line, rect[fill='transparent'], text.axis-label").remove();
+    g.selectAll("g.axis-y, g.axis-x, path.layer, .scrubber-line, rect[fill='transparent'], text.axis-label").remove();
 
     const xScale = this.createXScale(points, chartWidth);
     this.xScale = xScale;
