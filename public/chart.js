@@ -6,10 +6,10 @@
 import { THEME } from "./theme.js";
 
 /**
- * Compute continuous perceptual color on the Geological Aging Ramp (Attic Clay -> Sepia -> Aegean Lapis):
- *   t = 0.0 (oldest) -> Attic terracotta oklch(46% 0.14 34)
- *   t = 0.5 (mid)    -> aged sepia oklch(44% 0.07 65)
- *   t = 1.0 (newest) -> Aegean lapis oklch(36% 0.09 248)
+ * Compute continuous perceptual color on the Geological Aging Ramp (Signal red -> Umber -> Instrument Lapis):
+ *   t = 0.0 (oldest) -> signal red oklch(46% 0.14 34)
+ *   t = 0.5 (mid)    -> aged umber oklch(44% 0.07 65)
+ *   t = 1.0 (newest) -> instrument lapis oklch(36% 0.09 248)
  *
  * @param {string} year
  * @param {Array<string>} years

@@ -95,7 +95,7 @@ export async function fetchObservatoryRepo(slug, signal) {
 
   return {
     ...raw,
-    snapshots: raw.timeline || raw.snapshots || [],
+    snapshots: raw.timeline || [],
     fossils: fossilsObj,
     fossilsList: Array.isArray(raw.fossils) ? raw.fossils : [],
   };
@@ -103,7 +103,6 @@ export async function fetchObservatoryRepo(slug, signal) {
 
 /**
  * Clean, sort, and structure snapshot/timeline records into D3 stack-ready points.
- * Supports both `strata` (observatory schema) and `composition` (legacy schema).
  *
  * @param {Array<object>} rawSnapshots
  * @returns {{currentData: Array<object>, years: Array<string>, points: Array<object>}}
@@ -125,7 +124,7 @@ export function processSnapshots(rawSnapshots) {
 
   const yearSet = new Set();
   currentData.forEach((d) => {
-    const strata = d.strata || d.composition;
+    const strata = d.strata;
     if (strata && typeof strata === "object") {
       Object.keys(strata).forEach((y) => yearSet.add(y));
     }
@@ -133,7 +132,7 @@ export function processSnapshots(rawSnapshots) {
   const years = Array.from(yearSet).sort();
 
   const points = currentData.map((d) => {
-    const strata = d.strata || d.composition || {};
+    const strata = d.strata || {};
     const totalLines = Object.values(strata).reduce(
       (acc, val) => acc + (typeof val === "number" ? val : 0),
       0

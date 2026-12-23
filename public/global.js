@@ -196,7 +196,7 @@ export function renderGlobalObservatory(root, indexData, telemetryData) {
 
 
   const initIdx = findNearestIdx(12);
-  const horizonGooey = initGooeyNav(horizonGroup, {
+  initGooeyNav(horizonGroup, {
     initialActiveIndex: 1,
     onChange: (_idx, btn) => {
       const months = parseInt(btn.dataset.months, 10);
