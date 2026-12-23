@@ -3,15 +3,18 @@
   <h1>Ship of Theseus</h1>
   <p><i>Does a codebase remain the same if every line is replaced? A monthly pulse on software entropy.</i></p>
   <p>
-    <img src="https://img.shields.io/badge/Python-3.12%2B-blue?style=flat&logo=python&logoColor=white" alt="Python 3.12+" />
-    <img src="https://img.shields.io/badge/Vanilla_JS-ES6-F7DF1E?style=flat&logo=javascript&logoColor=black" alt="Vanilla JS" />
-    <img src="https://img.shields.io/badge/Deployed-GitHub_Pages-2EA44F?style=flat&logo=github" alt="Deployed on GitHub Pages" />
-    <img src="https://img.shields.io/badge/GitHub_Actions-Automated-2088FF?style=flat&logo=github-actions&logoColor=white" alt="GitHub Actions" />
-    <img src="https://img.shields.io/badge/Code_Style-Black-000000?style=flat&logo=python&logoColor=white" alt="Black Style" />
+    <a href="https://theseus.asifdotexe.workers.dev/"><img src="https://img.shields.io/badge/Live-observatory-2EA44F?style=flat&logo=cloudflare&logoColor=white" alt="Live site"></a>
+    <img src="https://img.shields.io/badge/Vanilla_JS-ES6-F7DF1E?style=flat&logo=javascript&logoColor=black" alt="Vanilla JS">
+    <img src="https://img.shields.io/badge/Visualization-D3.js-4A7FB5?style=flat&logo=d3dotjs&logoColor=white" alt="D3.js">
+    <img src="https://img.shields.io/badge/Deploy-Cloudflare_Workers-FF6B35?style=flat&logo=cloudflare&logoColor=white" alt="Cloudflare Workers">
   </p>
 </div>
 
 ---
+
+`Theseus` is the **visualization layer** of [The Theseus Index](https://github.com/Asifdotexe/theseus-dockyard) — an interactive observatory that shows how much of a repository's original code survives over time. It renders a stacked area chart of line-age cohorts across **1,846 stratified open-source repositories**, highlights fossils (the oldest surviving lines of code), and evaluates the project's confirmatory hypotheses.
+
+The site is pure static assets: HTML, CSS, vanilla JavaScript, and D3.js. No build step.
 
 ## The philosophy
 
@@ -19,63 +22,65 @@ The Ship of Theseus is a thought experiment: if you replace every wooden plank o
 
 Software projects do this constantly. A repository can live for decades. The original developers leave, architectures shift, and eventually, the last line of the original commit is deleted. But the repo keeps its name and URL.
 
-This project visualizes that process. It measures codebase churn by tracking when lines of code were written and how long they survive.
+This project visualizes that process. It measures codebase churn by tracking when lines of code were written and how long they survive — so you can:
 
-People use this to:
 - See how quickly a codebase is turning over. A stable architecture holds onto old code, while a frantic rewrite shows a sudden drop.
 - Find the "fossils" — the oldest surviving lines of code that somehow escaped refactoring.
 - Look at the history of frameworks like React or Django to see exactly when major rewrites actually shipped.
 
-## Setup
+## The ecosystem
 
-You will need `git`, `python` (3.12+), and `poetry`.
+This repository only renders data. The data itself lives elsewhere:
+
+| Component | What it does | Link |
+| :--- | :--- | :--- |
+| `theseus-dockyard` | Data engine: Rust `libgit2` blame pipeline, corpus scraping, DuckDB/Parquet warehouse, hypothesis evaluation, publication | [github.com/Asifdotexe/theseus-dockyard](https://github.com/Asifdotexe/theseus-dockyard) |
+| `theseus-warehouse` | Released dataset: Parquet tables + pre-built observatory JSON bundles | [huggingface.co/datasets/AsifSayyed/theseus-warehouse](https://huggingface.co/datasets/AsifSayyed/theseus-warehouse) |
+| Zenodo archive | Versioned, citable snapshot of the dataset (20.3M rows, Zstd Parquet + checksums) | [zenodo.org/records/25404848](https://zenodo.org/records/25404848) |
+
+Monthly flow: `theseus-dockyard` publishes to Hugging Face → the `sync-warehouse` workflow pulls the observatory bundle into `public/data/observatory/` → the site deploys to Cloudflare Workers.
+
+## Where to start
+
+| Goal | Link |
+| :--- | :--- |
+| Explore the observatory | [theseus.asifdotexe.workers.dev](https://theseus.asifdotexe.workers.dev/) |
+| Understand the data pipeline | [theseus-dockyard docs](https://github.com/Asifdotexe/theseus-dockyard/tree/main/docs) |
+| Download the dataset | [Hugging Face / Zenodo](https://zenodo.org/records/25404848) |
+
+## Local development
+
+Serve the `public` directory with any static HTTP server (ES modules require it):
 
 ```bash
 git clone https://github.com/Asifdotexe/Theseus.git
 cd Theseus
-poetry install
-```
-
-### Analyzing a repository
-
-The script reads from `theseus.config.json`. To run the full analysis pipeline (snapshot generation, fossil discovery, and data cleanup):
-
-```bash
-poetry run python -m scripts.run_pipeline
-```
-
-To run it for a specific repository:
-
-```bash
-poetry run python -m scripts.run_pipeline --repo REPO-NAME
-```
-
-To update the pointers to the oldest surviving lines of code (the "fossils") without re-analyzing snapshots:
-
-```bash
-poetry run python -m scripts.add_fossils --update-survivor
-```
-
-### Viewing the chart
-
-Serve the `public` directory with any local HTTP server (required for ES6 modules) or open `public/index.html`:
-
-```bash
-# Using Python built-in HTTP server
 python -m http.server 8000 --directory public
-
-# macOS
-open public/index.html
-
-# Windows
-start public/index.html
 ```
 
-## Documentation
+Then open `http://localhost:8000`. To preview the Cloudflare Workers deployment locally:
 
-- [Architecture & Data Pipeline](docs/ARCHITECTURE.md): How the script traverses git history and captures fossils.
-- [Configuration Guide](docs/CONFIGURATION.md): How to analyze your own repositories.
-- [DevOps & CI/CD](docs/DEVOPS.md): How the GitHub Actions pipeline runs updates automatically.
+```bash
+npx wrangler dev
+```
+
+CI validates the observatory JSON, syntax-checks every JS module, runs a 1,846-repo invariant sweep (`tools/sweep-repos.mjs`), and dry-runs the Wrangler deploy on every push.
+
+## Repository layout
+
+- `public/`: The entire site — `index.html`, ES modules (`app.js`, `chart.js`, `explore.js`, `methodology.js`), styles, and `data/observatory/` (synced monthly from Hugging Face)
+- `tools/`: Observatory JSON splitter, 1,846-repo invariant sweep, and verifier scripts
+- `.github/workflows/`: CI checks, monthly warehouse sync, and Cloudflare Workers deploy
+- `wrangler.jsonc`: Cloudflare Workers configuration (static asset serving)
+
+## Citation
+
+If you use the dataset or **The Theseus Index** reports in your work, please cite:
+
+```text
+Sayyed, A. (2026) "The Theseus Index Dataset (v2026.Q4.1)". Zenodo.
+Available at: https://doi.org/10.5281/zenodo.25393776.
+```
 
 ## License
 
