@@ -2,7 +2,6 @@
  * api.js - Observatory data fetching and snapshot normalization.
  */
 
-let indexCache = null;
 let globalSummaryCache = null;
 let languagesCache = null;
 let reposIndexCache = null;
@@ -47,18 +46,6 @@ export async function fetchReposIndex() {
   return reposIndexCache;
 }
 
-/**
- * Fetch and cache the full observatory index (fallback).
- * @returns {Promise<object>}
- */
-export async function fetchObservatoryIndex() {
-  if (indexCache) return indexCache;
-  indexCache = fetch("data/observatory/index.json").then((res) => {
-    if (!res.ok) throw new Error(`HTTP ${res.status} loading index.json`);
-    return res.json();
-  });
-  return indexCache;
-}
 
 /**
  * Fetch and cache the global telemetry bundle (Wrapped metrics, migrations, AI/bot, H1-H6).
