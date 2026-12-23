@@ -23,7 +23,7 @@ const t0 = performance.now();
 for (const file of files) {
   const slug = file.replace(/\.json$/, "");
   const raw = JSON.parse(fs.readFileSync(path.join(REPOS_DIR, file), "utf8"));
-  const { currentData, years, points } = processSnapshots(raw.timeline || []);
+  const { years, points } = processSnapshots(raw.timeline || []);
 
   assert.ok(points.length > 0, `${slug}: empty points`);
   assert.ok(years.length > 0, `${slug}: empty years`);
