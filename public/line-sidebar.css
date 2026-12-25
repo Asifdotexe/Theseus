@@ -1,0 +1,165 @@
+/* LineSidebar — Vanilla CSS port of React Bits <LineSidebar />
+   Tuned to Observatory Ephemeris light palette. */
+
+.theseus-shell {
+  display: block;
+  position: relative;
+}
+
+.theseus-rail {
+  display: none;
+}
+
+@media (min-width: 1200px) {
+  .theseus-shell {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 24px;
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 0 24px;
+    align-items: start;
+  }
+
+  .theseus-rail {
+    display: block;
+    position: sticky;
+    top: 84px;
+    align-self: start;
+    padding-top: 28px;
+    z-index: 20;
+  }
+
+  .theseus-shell > .container {
+    margin: 0;
+    max-width: 1040px;
+    width: 100%;
+  }
+}
+
+.line-sidebar {
+  --accent-color: #a83224;
+  --text-color: #4f6270;
+  --marker-color: rgba(16, 27, 38, 0.2);
+  --marker-length: 34px;
+  --marker-gap: 10px;
+  --tick-scale: 0.45;
+  --max-shift: 16px;
+  --item-gap: 18px;
+  --font-size: 0.875rem;
+  --smoothing: 100ms;
+
+  position: relative;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.line-sidebar--markers {
+  padding-left: calc(var(--marker-length) + var(--marker-gap));
+}
+
+.line-sidebar__list {
+  list-style: none;
+  margin: 0;
+  padding: 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--item-gap);
+}
+
+.line-sidebar__item {
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+}
+
+.line-sidebar__item::before {
+  content: "";
+  position: absolute;
+  inset: -6px -24px;
+}
+
+.line-sidebar__label {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  font-family: var(--font-body);
+  font-size: var(--font-size);
+  line-height: 1.25;
+  color: color-mix(in srgb, var(--accent-color) calc(var(--effect, 0) * 100%), var(--text-color));
+  transform: translateX(calc(var(--effect, 0) * var(--max-shift)));
+  white-space: nowrap;
+}
+
+.line-sidebar__item[aria-current="true"] .line-sidebar__label {
+  font-weight: 600;
+}
+
+.line-sidebar__index {
+  font-family: var(--font-mono);
+  margin-right: 0.55rem;
+  font-size: 0.86em;
+  font-variant-numeric: tabular-nums;
+  opacity: calc(0.6 + var(--effect, 0) * 0.4);
+}
+
+.line-sidebar__marker {
+  position: absolute;
+  top: 50%;
+  left: calc(-1 * var(--marker-length) - var(--marker-gap));
+  height: 1.5px;
+  width: var(--marker-length);
+  background-color: color-mix(in srgb, var(--accent-color) calc(var(--effect, 0) * 100%), var(--marker-color));
+  transform-origin: left center;
+  transform: translateY(-50%) scaleX(calc(0.65 + var(--effect, 0) * 0.55));
+}
+
+.line-sidebar--markers .line-sidebar__item:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + var(--item-gap) / 2);
+  left: calc(-1 * var(--marker-length) - var(--marker-gap));
+  height: 1px;
+  width: calc(var(--marker-length) * var(--tick-scale));
+  background-color: var(--marker-color);
+  opacity: 0.45;
+  transform-origin: left center;
+  transform: translateY(-50%) scaleX(calc(1 + var(--effect, 0) * 0.4));
+}
+
+.line-sidebar__item:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* Stitched section spacing & intentional dividers */
+.stitched-section {
+  padding-top: 72px;
+  margin-top: 72px;
+  border-top: 1px solid var(--line, rgba(16, 27, 38, 0.1));
+  scroll-margin-top: 80px;
+}
+
+.stitched-section--first {
+  padding-top: 0;
+  margin-top: 0;
+  border-top: 0;
+  scroll-margin-top: 80px;
+}
+
+#screen-explore,
+#screen-repo,
+#screen-methodology {
+  padding-top: 72px;
+  margin-top: 72px;
+  border-top: 1px solid var(--line, rgba(16, 27, 38, 0.1));
+  scroll-margin-top: 80px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line-sidebar__label,
+  .line-sidebar__marker {
+    transition: none;
+  }
+}

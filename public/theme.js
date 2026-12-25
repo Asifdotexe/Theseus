@@ -20,6 +20,8 @@ export const THEME = {
   coral: "#b84630",
   gold: "#825e15",
   mutedBar: "#aab7c1",
+  gridLine: "rgba(16, 27, 38, 0.08)",
+  axisLine: "rgba(16, 27, 38, 0.15)",
   era: {
     pre_2018: "#a83224",
     "2018_2022": "#7a4d16",
@@ -27,7 +29,6 @@ export const THEME = {
   },
 };
 
-// Alternating luminance: adjacent series differ >= 1.36:1 (end labels use series color as text, so all stay <= L 0.176 / >= 4.5:1 on surface).
 export const SERIES_PALETTE = [
   THEME.seafoam,
   THEME.nebula,

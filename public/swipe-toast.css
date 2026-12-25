@@ -1,0 +1,189 @@
+/* SwipeToast — Vanilla CSS port of React Bits <SwipeToast />
+   Tuned to Observatory Ephemeris light palette & above-dock placement. */
+
+.swipe-toast {
+  --st-bg: #f8fafb;
+  --st-ink: #101b26;
+  --st-fuse: #a83224;
+  --st-fuse-h: 2px;
+  --st-w: 356px;
+  --st-radius: 12px;
+  --st-slide: 360ms;
+  --st-z: 210;
+  --st-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  display: grid;
+  grid-template-rows: 1fr;
+  width: min(var(--st-w), calc(100vw - 24px));
+  color: var(--st-ink);
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.swipe-toast[data-placement="above-dock"] {
+  position: fixed;
+  left: 50%;
+  bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  z-index: var(--st-z);
+  transform: translateX(-50%);
+}
+
+@media (min-width: 1200px) {
+  .swipe-toast--mobile-only {
+    display: none;
+  }
+}
+
+.swipe-toast__gate {
+  min-height: 0;
+}
+
+.swipe-toast__lift {
+  opacity: 1;
+  transform: translateY(0);
+  animation: swipeToastIn var(--st-slide) var(--st-ease-out) both;
+  transition:
+    transform var(--st-slide) var(--st-ease-out),
+    opacity calc(var(--st-slide) * 0.6) ease;
+}
+
+@keyframes swipeToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.swipe-toast[data-phase="closing"] .swipe-toast__lift,
+.swipe-toast[data-phase="gone"] .swipe-toast__lift {
+  opacity: 0;
+  transform: translateY(24px);
+  pointer-events: none;
+}
+
+.swipe-toast[data-phase="gone"] {
+  display: none;
+}
+
+.swipe-toast__card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--st-radius);
+  overflow: hidden;
+  background: var(--st-bg);
+  border: 1px solid rgba(16, 27, 38, 0.14);
+  box-shadow:
+    0 4px 12px rgba(16, 27, 38, 0.08),
+    0 12px 28px -8px rgba(16, 27, 38, 0.16);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.swipe-toast__card[data-swiping] {
+  cursor: grabbing;
+}
+
+.swipe-toast__icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(168, 50, 36, 0.1);
+  color: var(--st-fuse);
+}
+
+.swipe-toast__body {
+  overflow-wrap: anywhere;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.swipe-toast__title {
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--st-ink);
+  line-height: 1.3;
+}
+
+.swipe-toast__desc {
+  color: #344653;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.swipe-toast__action {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(16, 27, 38, 0.2);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--st-ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 160ms var(--st-ease-out),
+    background-color 160ms ease;
+}
+
+.swipe-toast__action:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .swipe-toast__action:hover {
+    background: #d3dde4;
+  }
+}
+
+.swipe-toast__fuse {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--st-fuse-h);
+  background: var(--st-fuse);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.swipe-toast[data-fuse="none"] .swipe-toast__fuse {
+  display: none;
+}
+
+.swipe-toast__card:focus-visible,
+.swipe-toast__action:focus-visible {
+  outline: 2px solid var(--st-fuse);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swipe-toast__lift {
+    transform: none !important;
+    transition: opacity 150ms ease;
+  }
+  .swipe-toast__action:active {
+    transform: none;
+  }
+}

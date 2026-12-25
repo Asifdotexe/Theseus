@@ -2,7 +2,8 @@
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <base href="/" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <title>Ship of Theseus | Code Visualizer</title>
         <meta name="description" content="Ship of Theseus is an interactive code visualizer that tracks how much of a codebase's original code survives over time. Built by Asif Sayyed." />
         <meta name="keywords" content="Code Visualizer, Ship of Theseus, Git History, Data Visualization, Code Evolution, D3.js, Asif Sayyed" />
@@ -127,7 +128,13 @@
             rel="stylesheet"
         />
         <link rel="stylesheet" href="style.css" />
+        <link rel="stylesheet" href="dock.css" />
+        <link rel="stylesheet" href="reactbits.css" />
+        <link rel="stylesheet" href="branched-menu.css" />
+        <link rel="stylesheet" href="swipe-toast.css" />
         <script src="vendor/d3.v7.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
     </head>
 
     <body>
@@ -139,30 +146,32 @@
             </div>
         </noscript>
 
-        <!-- Persistent Top Observatory Bar -->
-        <nav class="observatory-bar" aria-label="Observatory Navigation">
+        <!-- Quiet Editorial Masthead -->
+        <header class="obs-masthead">
             <div class="obs-bar-inner">
-                <a href="#global" class="obs-brand">
+                <a href="#/global" class="obs-brand" data-nav>
                     <svg class="obs-emblem" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="M3 16c4 3 14 3 18 0l-2 4H5l-2-4Z" stroke="currentColor" stroke-width="1.5"/>
                         <path d="M12 4v12M12 4l6 8h-6" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
                     </svg>
                     <span class="obs-title">Ship of Theseus</span>
                 </a>
-
-                <div class="obs-nav-pills" role="tablist" aria-label="Observatory Navigation">
-                    <a href="#global" class="obs-pill active" data-route="global" role="tab" aria-selected="true">The Paradox</a>
-                    <a href="#explore" class="obs-pill" data-route="explore" role="tab" aria-selected="false">Browse Ships</a>
-                    <a href="#repo" class="obs-pill" data-route="repo" role="tab" aria-selected="false">Inspect a Ship</a>
-                    <a href="#methodology" class="obs-pill" data-route="methodology" role="tab" aria-selected="false">What We Proved</a>
-                </div>
-
-                <button type="button" id="cmdk-trigger" class="cmdk-trigger" aria-label="Quick jump to repository (Ctrl+K or Cmd+K)">
-                    <span class="cmdk-label">Jump to repo</span>
-                    <kbd class="cmdk-kbd" id="cmdk-kbd-hint">Ctrl K</kbd>
-                </button>
+                <a
+                    id="gh-star-btn"
+                    class="gh-star-btn"
+                    href="https://github.com/Asifdotexe/Theseus"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Star Asifdotexe/Theseus on GitHub"
+                >
+                    <svg class="gh-star-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                    </svg>
+                    <span>Star</span>
+                    <span id="gh-star-count" class="gh-star-count hidden"></span>
+                </a>
             </div>
-        </nav>
+        </header>
 
         <!-- Cmd/Ctrl+K Quick Repo Jump Modal -->
         <div id="repo-jump-modal" class="cmdk-modal hidden" role="dialog" aria-modal="true" aria-labelledby="cmdk-input-label">
@@ -171,89 +180,40 @@
                 <div class="cmdk-search-row">
                     <label id="cmdk-input-label" for="cmdk-input" class="visually-hidden">Search repositories</label>
                     <input type="text" id="cmdk-input" class="cmdk-input" placeholder="Search repositories by owner, name, or language" autocomplete="off" />
-                    <button type="button" id="cmdk-close" class="cmdk-esc" aria-label="Close">ESC</button>
+                    <button type="button" id="cmdk-close" class="cmdk-esc" aria-label="Close repository switcher">ESC</button>
                 </div>
                 <ul id="cmdk-results" class="cmdk-results" role="listbox"></ul>
             </div>
         </div>
 
-        <main class="container">
+        <div class="theseus-shell">
+            <aside class="theseus-rail" aria-label="Section index">
+                <div id="line-sidebar-root"></div>
+                <div id="rail-cta-slot"></div>
+            </aside>
+            <main class="container">
             <!-- SCREEN 1: GLOBAL OBSERVATORY (#global) -->
             <section id="screen-global" class="observatory-screen" aria-label="Global Index">
                 <div id="global-root">
-                    <div class="obs-loading">Loading observatory data...</div>
+                    <div class="obs-loading">Loading observatory data…</div>
                 </div>
             </section>
 
             <!-- SCREEN 2: CORPUS EXPLORER (#explore) -->
-            <section id="screen-explore" class="observatory-screen hidden" aria-label="Corpus Explorer">
+            <section id="screen-explore" class="observatory-screen" aria-label="Corpus Explorer">
                 <div id="explore-root">
                     <div class="obs-loading">Loading repository corpus…</div>
                 </div>
             </section>
 
             <!-- SCREEN 3: PER-REPO OBSERVATORY (#repo/<slug>) -->
-            <section id="screen-repo" class="observatory-screen hidden" aria-label="Repo Observatory">
+            <section id="screen-repo" class="observatory-screen" aria-label="Repo Observatory">
             <header class="hero">
-                <div class="author-badge" id="repo-meta-badge">Project by Asif Sayyed</div>
                 <h1 class="title" id="repo-title">The Ship of Theseus</h1>
                 <p class="subtitle" id="repo-subtitle">
                     Track how much of your codebase's original code still
                     survives over time.
                 </p>
-
-                <div class="controls-bar">
-                    <div
-                        id="repo-selector"
-                        class="selector-pill"
-                        role="group"
-                        aria-label="Repository Selection"
-                    >
-                        <!-- Selectors will be injected here -->
-                    </div>
-
-                    <div class="settings-row">
-                        <div class="settings-group">
-                            <span class="control-label">Mode:</span>
-                            <div
-                                id="viz-mode-toggle"
-                                class="selector-pill small"
-                                role="group"
-                            >
-                                <button
-                                    class="mode-btn active"
-                                    data-mode="chronological"
-                                >
-                                    Chrono
-                                </button>
-                                <button class="mode-btn" data-mode="identity">
-                                    Identity
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="settings-group">
-                            <span class="control-label">Scale:</span>
-                            <div
-                                id="scale-toggle"
-                                class="selector-pill small"
-                                role="group"
-                            >
-                                <button
-                                    class="scale-btn active"
-                                    data-scale="linear"
-                                >
-                                    Linear
-                                </button>
-                                <button class="scale-btn" data-scale="log">
-                                    Log
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <p id="repo-description" class="repo-description"></p>
             </header>
 
             <section class="visualization-canvas">
@@ -306,18 +266,25 @@
                     <div class="hud-cell"><span class="hud-label">Original timber</span><span class="hud-val" id="hud-foundation">--</span></div>
                     <div class="hud-cell"><span class="hud-label">Avg line lifespan</span><span class="hud-val" id="hud-age">--</span></div>
                     <div class="hud-cell"><span class="hud-label">Total lines</span><span class="hud-val" id="hud-lines">--</span></div>
-                    <div class="hud-cell"><span class="hud-label">Commits</span><span class="hud-val" id="hud-commits">--</span></div>
-                    <div class="hud-cell"><span class="hud-label">Authors</span><span class="hud-val" id="hud-authors">--</span></div>
-                    <div class="hud-cell"><span class="hud-label">Bots &amp; AI</span><span class="hud-val" id="hud-automation">--</span></div>
                     <span id="hud-bulk-flag" class="hud-bulk-flag hidden">Bulk rewrite</span>
                 </div>
 
                 <div id="chart-container" class="chart-wrapper">
                     <div class="chart-top-bar">
                         <div id="chart-legend" class="chart-legend"></div>
-                        <button type="button" id="core-sample-pill" class="core-sample-pill hidden" aria-label="Clear isolated year">
-                            Core Sample: <strong id="core-sample-year">----</strong> ×
-                        </button>
+                        <div class="chart-micro-controls">
+                            <button type="button" id="core-sample-pill" class="core-sample-pill hidden" aria-label="Clear isolated year filter">
+                                Core Sample: <strong id="core-sample-year">----</strong> ×
+                            </button>
+                            <div id="viz-mode-toggle" class="selector-pill small" role="group" aria-label="Visualization mode">
+                                <button type="button" class="mode-btn active" data-mode="chronological">Chrono</button>
+                                <button type="button" class="mode-btn" data-mode="identity">Identity</button>
+                            </div>
+                            <div id="scale-toggle" class="selector-pill small" role="group" aria-label="Y-axis scale">
+                                <button type="button" class="scale-btn active" data-scale="linear">Linear</button>
+                                <button type="button" class="scale-btn" data-scale="log">Log</button>
+                            </div>
+                        </div>
                     </div>
                     <svg
                         id="main-chart"
@@ -326,6 +293,25 @@
                         aria-label="Lines of code over time, stacked area chart showing code composition by year of origin"
                         aria-describedby="tooltip"
                     ></svg>
+                    <div
+                        id="tooltip"
+                        class="custom-tooltip hidden"
+                        role="tooltip"
+                    ></div>
+                </div>
+            </section>
+
+            <details class="obs-drilldown" id="repo-activity-drill">
+                <summary>
+                    <span class="drill-title"><span class="chapter-num">Α</span>Commit &amp; bot activity</span>
+                    <span class="drill-hint">Monthly commits, unique authors, AI &amp; bot automation strip</span>
+                </summary>
+                <div class="drill-body">
+                    <div class="activity-hud-row" aria-live="polite">
+                        <div class="hud-cell"><span class="hud-label">Commits</span><span class="hud-val" id="hud-commits">--</span></div>
+                        <div class="hud-cell"><span class="hud-label">Authors</span><span class="hud-val" id="hud-authors">--</span></div>
+                        <div class="hud-cell"><span class="hud-label">Bots &amp; AI</span><span class="hud-val" id="hud-automation">--</span></div>
+                    </div>
                     <div class="activity-strip-wrap">
                         <div class="activity-strip-head">
                             <span class="obs-chart-legend" style="margin:0;gap:12px">
@@ -338,13 +324,8 @@
                         </div>
                         <svg id="activity-strip" class="activity-strip-svg" aria-label="Monthly commit and automation activity"></svg>
                     </div>
-                    <div
-                        id="tooltip"
-                        class="custom-tooltip hidden"
-                        role="tooltip"
-                    ></div>
                 </div>
-            </section>
+            </details>
 
             <section
                 class="insights-grid"
@@ -352,105 +333,40 @@
                 aria-atomic="true"
             >
                 <h2 class="visually-hidden">Insights</h2>
-                <div class="insight-card surface-panel" id="card-evolution">
-                    <h3 class="card-title">
-                        How much foundation remains?
-                        <span
-                            class="help-icon"
-                            tabindex="0"
-                            data-tooltip="Percentage of the current codebase that originated in the foundation year"
-                            >?</span
-                        >
-                    </h3>
-                    <div class="card-content">
-                        <p class="metric-value" id="percent-replaced">--</p>
-                        <p class="metric-label">
-                            of current codebase is foundation code
-                        </p>
-                    </div>
+                <div class="insight-card" id="card-evolution">
+                    <h3 class="card-title">Foundation standing</h3>
+                    <p class="metric-value" id="percent-replaced">--</p>
                 </div>
-                <div class="insight-card surface-panel" id="card-ancestry">
-                    <h3 class="card-title">
-                        How old is the code?
-                        <span
-                            class="help-icon"
-                            tabindex="0"
-                            data-tooltip="Earliest year when any code in the current codebase was originally written"
-                            >?</span
-                        >
-                    </h3>
+                <div class="insight-card" id="card-ancestry">
+                    <h3 class="card-title">Born · Earliest surviving</h3>
                     <div class="card-content-split">
-                        <div class="metric-group">
-                            <p class="metric-value small" id="birth-year">--</p>
-                            <p class="metric-label">Repository birth year</p>
-                        </div>
-                        <div class="metric-group">
-                            <p class="metric-value small" id="oldest-line">
-                                --
-                            </p>
-                            <p class="metric-label">Earliest code still here</p>
-                        </div>
+                        <p class="metric-value small" id="birth-year">--</p>
+                        <span class="split-sep" aria-hidden="true">→</span>
+                        <p class="metric-value small" id="oldest-line">--</p>
                     </div>
                 </div>
-                <div
-                    class="insight-card surface-panel"
-                    id="card-transformation"
-                >
-                    <h3 class="card-title">
-                        When was the biggest rewrite?
-                        <span
-                            class="help-icon"
-                            tabindex="0"
-                            data-tooltip="Date when the largest single drop in original code occurred"
-                            >?</span
-                        >
-                    </h3>
-                    <div class="card-content">
-                        <p class="metric-value" id="transformation-date">--</p>
-                        <p class="metric-label">Biggest rewrite date</p>
-                    </div>
+                <div class="insight-card" id="card-transformation">
+                    <h3 class="card-title">Biggest rewrite</h3>
+                    <p class="metric-value" id="transformation-date">--</p>
                 </div>
-                <div class="insight-card surface-panel" id="card-peak">
-                    <h3 class="card-title">
-                        Which year's code survives most?
-                        <span
-                            class="help-icon"
-                            tabindex="0"
-                            data-tooltip="Year of origin with the most lines still present in today's codebase"
-                            >?</span
-                        >
-                    </h3>
-                    <div class="card-content">
-                        <p class="metric-value" id="peak-year">--</p>
-                        <p class="metric-label">
-                            Year with most surviving code
-                        </p>
-                    </div>
+                <div class="insight-card" id="card-peak">
+                    <h3 class="card-title">Peak surviving year</h3>
+                    <p class="metric-value" id="peak-year">--</p>
                 </div>
-                <div class="insight-card surface-panel" id="card-age">
-                    <h3 class="card-title">
-                        How long does one line live on average?
-                        <span
-                            class="help-icon"
-                            tabindex="0"
-                            data-tooltip="Average lifespan of all lines still present in this snapshot"
-                            >?</span
-                        >
-                    </h3>
-                    <div class="card-content">
-                        <p class="metric-value" id="mean-code-age">--</p>
-                        <p class="metric-label">Average line lifespan</p>
-                    </div>
+                <div class="insight-card" id="card-age">
+                    <h3 class="card-title">Avg line lifespan</h3>
+                    <p class="metric-value" id="mean-code-age">--</p>
                 </div>
             </section>
 
-            <section class="fossil-finder surface-panel">
-                <h2 class="section-title">Relic chamber</h2>
-                <p class="fossil-hint">
-                    Click the file path below to view the exact line on GitHub
-                </p>
-                <p id="fossils-empty" class="obs-card-sub hidden">No surviving code fossils recorded for this repository.</p>
-                <div class="fossil-grid" id="fossil-grid">
+            <details class="obs-drilldown" id="fossils-panel">
+                <summary>
+                    <span class="drill-title"><span class="chapter-num">Β</span>Code fossils</span>
+                    <span class="drill-hint">Oldest historical line vs. oldest surviving line on GitHub</span>
+                </summary>
+                <div class="drill-body">
+                    <p id="fossils-empty" class="obs-card-sub hidden">No surviving code fossils were recorded for this repository. Select another ship above.</p>
+                    <div class="fossil-grid" id="fossil-grid">
                     <div class="fossil-card" id="fossil-genesis">
                         <div class="fossil-header">
                             <span class="fossil-label">Historical Fossil · <span id="genesis-category">--</span></span>
@@ -466,7 +382,7 @@
                             ></span>
                         </div>
                         <div class="fossil-code">
-                            <code id="genesis-content">Loading...</code>
+                            <code id="genesis-content">Loading…</code>
                         </div>
                         <p class="fossil-description">
                             The oldest line ever written in this repo's history,
@@ -488,7 +404,7 @@
                             ></span>
                         </div>
                         <div class="fossil-code">
-                            <code id="survivor-content">Loading...</code>
+                            <code id="survivor-content">Loading…</code>
                         </div>
                         <p class="fossil-description">
                             The oldest line that is still alive in the codebase
@@ -496,22 +412,23 @@
                         </p>
                     </div>
                 </div>
-            </section>
-
-            <section class="obs-card" id="repo-deps-panel" style="margin-top: 2rem">
-                <div class="obs-card-head">
-                    <div>
-                        <h2 class="obs-card-title">Dependencies and automation</h2>
-                        <p class="obs-card-sub">Runtime and dev packages by ecosystem, alongside commit automation.</p>
-                    </div>
                 </div>
-                <div id="repo-deps-body"></div>
-            </section>
+            </details>
+
+            <details class="obs-drilldown" id="repo-deps-panel">
+                <summary>
+                    <span class="drill-title"><span class="chapter-num">Γ</span>Dependencies &amp; automation</span>
+                    <span class="drill-hint">Runtime and dev packages by ecosystem, alongside commit automation</span>
+                </summary>
+                <div class="drill-body">
+                    <div id="repo-deps-body"></div>
+                </div>
+            </details>
 
             </section><!-- /#screen-repo -->
 
             <!-- SCREEN 4: HYPOTHESES & METHODOLOGY (#methodology) -->
-            <section id="screen-methodology" class="observatory-screen hidden" aria-label="Hypotheses and Methodology">
+            <section id="screen-methodology" class="observatory-screen" aria-label="Hypotheses and Methodology">
                 <div id="methodology-root">
                     <div class="obs-loading">Loading statistical hypotheses…</div>
                 </div>
@@ -524,7 +441,14 @@
                     &copy; 2026 Asif Sayyed · Ship of Theseus
                 </p>
             </footer>
-        </main>
+            </main>
+        </div><!-- /.theseus-shell -->
+
+        <!-- Mobile Viewing Toast (above Dock) -->
+        <div id="mobile-toast-root"></div>
+
+        <!-- Floating React Bits Dock -->
+        <div id="theseus-dock-root"></div>
 
         <script type="module" src="app.js"></script>
     </body>

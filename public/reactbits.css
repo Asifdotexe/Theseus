@@ -1,0 +1,83 @@
+/* React Bits — Tactile Surfaces, BlurText, SpotlightCard, Magnet & Stagger */
+
+.rb-surface,
+.chart-wrapper,
+.explorer-table-wrap,
+.def-table-wrap {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 12px 32px -20px rgba(16, 27, 38, 0.22);
+}
+
+.rb-spotlight {
+  position: relative;
+  overflow: hidden;
+  --spot-x: -200px;
+  --spot-y: -200px;
+}
+
+.rb-spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(240px circle at var(--spot-x) var(--spot-y), rgba(31, 74, 120, 0.08), transparent 70%);
+  transition: opacity 0.22s ease;
+}
+
+@media (hover: hover) {
+  .rb-spotlight:hover::after { opacity: 1; }
+}
+
+.rb-blur-word {
+  display: inline-block;
+  will-change: transform, opacity, filter;
+  animation: rbBlurIn 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--rb-delay, 0ms);
+}
+
+@keyframes rbBlurIn {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+.rb-stagger-item {
+  animation: rbStaggerIn 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--rb-delay, 0ms);
+}
+
+@keyframes rbStaggerIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rb-magnet {
+  display: inline-flex;
+  will-change: transform;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rb-blur-word,
+  .rb-stagger-item {
+    animation: none;
+  }
+  .rb-magnet {
+    transition: none;
+  }
+}

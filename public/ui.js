@@ -294,7 +294,7 @@ export function renderDependencies(deps = [], aiSummary = null) {
     : "";
 
   if (!hasDeps) {
-    container.innerHTML = `${autoStrip}<p class="obs-card-sub">No declared manifest dependencies captured for this repository.</p>`;
+    container.innerHTML = `${autoStrip}<p class="obs-card-sub">No declared manifest dependencies were captured for this repository. Select another ship above.</p>`;
     return;
   }
 
@@ -326,10 +326,10 @@ export function renderDependencies(deps = [], aiSummary = null) {
       .map((d) => {
         const isDev = d.dep_kind === "dev";
         const ver = d.version_spec || "*";
-        return `<a href="#global" class="dep-pill ${isDev ? "dev" : "runtime"}" title="${d.dep_kind || "runtime"} · ${ver}">
+        return `<div class="dep-pill ${isDev ? "dev" : "runtime"}" title="${d.dep_kind || "runtime"} · ${ver}">
           <span class="dep-pkg">${d.package}</span>
           <span class="dep-ver">${ver}</span>
-        </a>`;
+        </div>`;
       })
       .join("");
     sections.push(`

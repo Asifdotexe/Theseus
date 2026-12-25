@@ -11,13 +11,18 @@ import {
 } from "./api.js";
 import { ChartRenderer } from "./chart.js";
 import { formatEraLabel } from "./theme.js";
+import { mountDock } from "./dock.js";
+import { mountBranchedMenu } from "./branched-menu.js";
+import { mountSwipeToast } from "./swipe-toast.js";
+import { animateContent, attachSpotlight } from "./reactbits.js";
 import { renderCorpusExplorer } from "./explore.js";
-import { renderGlobalObservatory } from "./global.js";
+import { renderStitchedObservatory } from "./global.js";
 import { renderMethodology } from "./methodology.js";
 import {
   attachLegendHandlers,
   attachRubberSegment,
   hideError,
+  initAccordionGroup,
   initHelpTooltips,
   initSourceStack,
   renderDependencies,
@@ -137,14 +142,24 @@ class TheseusObservatory {
   }
 
   async init() {
+    this.setupMobileNotice();
+    this.setupGithubStars();
     this.setupModeToggle();
     this.setupScaleToggle();
+    this.setupDock();
     this.setupCommandPalette();
     attachLegendHandlers(this.legend);
-    this.navRubber = attachRubberSegment(document.querySelector(".obs-nav-pills"));
     this.modeRubber = attachRubberSegment(this.vizToggle);
     this.scaleRubber = attachRubberSegment(this.scaleToggle);
     this.repoRubber = attachRubberSegment(this.repoSelector);
+    initAccordionGroup(document.getElementById("screen-repo"), ".obs-drilldown", {
+      multiple: true,
+      onFirstOpen: (_body, el) => {
+        if (el.id === "repo-activity-drill" && this.points.length && this.chartRenderer.xScale) {
+          this.chartRenderer.renderActivityStrip(this.points, this.chartRenderer.xScale, this.chartRenderer.chartWidth);
+        }
+      },
+    });
 
     try {
       const [summaryData, telemetryData] = await Promise.all([
@@ -160,89 +175,431 @@ class TheseusObservatory {
         cmdkInput.placeholder = `Search ${Number(totalRepos).toLocaleString()} repositories...`;
       }
 
-      window.addEventListener("hashchange", () => this.handleRoute());
-      await this.handleRoute();
-
-      // Prefetch repos-index.json in background when browser is idle
-      const prefetch = () => {
-        this.ensureReposLoaded().catch(() => {});
-      };
-      if ("requestIdleCallback" in window) {
-        window.requestIdleCallback(prefetch, { timeout: 2000 });
-      } else {
-        setTimeout(prefetch, 1000);
+      if (!window.location.hash && window.location.pathname && window.location.pathname !== "/" && window.location.pathname !== "/index.html") {
+        window.history.replaceState(null, "", `/#${window.location.pathname}`);
       }
+
+      await this.renderAllStitchedSections();
+      this.setupLineSidebar();
+      this.setupScrollSpy();
+
+      window.addEventListener("popstate", () => this.handleRoute());
+      window.addEventListener("hashchange", () => this.handleRoute());
+      document.addEventListener("click", (e) => {
+        const link = e.target.closest("a[data-nav]");
+        if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const href = link.getAttribute("href");
+        if (href && (href.startsWith("#/") || href.startsWith("/"))) {
+          e.preventDefault();
+          this.navigate(href.replace(/^#/, ""));
+        }
+      });
+      await this.handleRoute({ initial: true });
     } catch (err) {
       console.error(err);
       const globalRoot = document.getElementById("global-root");
       if (globalRoot) {
-        globalRoot.innerHTML = `<div class="error-banner">Failed to load observatory data: ${err.message}</div>`;
+        globalRoot.innerHTML = `<div class="error-banner">Unable to load observatory data. Refresh the page or check your connection.</div>`;
       }
     }
 
     window.addEventListener("resize", () => this.debouncedRender());
   }
 
+  navigate(path) {
+    const clean = path.startsWith("/") ? path : `/${path}`;
+    const targetHash = `#${clean}`;
+    if (window.location.hash !== targetHash) {
+      window.location.hash = targetHash;
+    } else {
+      this.handleRoute();
+    }
+  }
+
+  setupMobileNotice() {
+    const toastRoot = document.getElementById("mobile-toast-root");
+    if (!toastRoot) return;
+    const KEY = "theseus_mobile_toast_v1";
+    try {
+      if (window.sessionStorage?.getItem(KEY) === "1") return;
+    } catch (_) {}
+
+    const saveDismiss = () => {
+      try {
+        window.sessionStorage?.setItem(KEY, "1");
+      } catch (_) {}
+    };
+
+    const mql = window.matchMedia?.("(max-width: 1199px)");
+    const showIfCompact = () => {
+      if (mql && !mql.matches) return;
+      try {
+        if (window.sessionStorage?.getItem(KEY) === "1") return;
+      } catch (_) {}
+      if (toastRoot.childElementCount) return;
+      mountSwipeToast(toastRoot, {
+        title: "Best viewed on desktop",
+        description: "Charts and the timeline index have more room on a larger screen.",
+        actionLabel: "Got it",
+        duration: 0,
+        placement: "above-dock",
+        mobileOnly: true,
+        icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>`,
+        onClose: saveDismiss,
+      });
+    };
+
+    showIfCompact();
+    mql?.addEventListener("change", showIfCompact);
+  }
+
+  async setupGithubStars() {
+    const countEl = document.getElementById("gh-star-count");
+    const btnEl = document.getElementById("gh-star-btn");
+    if (!countEl || !btnEl) return;
+    const CACHE_KEY = "theseus_gh_stars_v1";
+    const applyStars = (stars) => {
+      if (typeof stars !== "number" || !Number.isFinite(stars)) return;
+      countEl.textContent = stars.toLocaleString();
+      countEl.classList.remove("hidden");
+      btnEl.setAttribute("aria-label", `Star Asifdotexe/Theseus on GitHub (${stars.toLocaleString()} stars)`);
+    };
+    try {
+      const cached = JSON.parse(window.sessionStorage?.getItem(CACHE_KEY) || "null");
+      if (cached && Date.now() - cached.ts < 1800000) {
+        applyStars(cached.stars);
+        return;
+      }
+    } catch (_) {}
+    try {
+      const res = await fetch("https://api.github.com/repos/Asifdotexe/Theseus", {
+        headers: { Accept: "application/vnd.github+json" },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (typeof data.stargazers_count === "number") {
+        applyStars(data.stargazers_count);
+        try {
+          window.sessionStorage?.setItem(CACHE_KEY, JSON.stringify({ stars: data.stargazers_count, ts: Date.now() }));
+        } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
+  setupDock() {
+    const dockRoot = document.getElementById("theseus-dock-root");
+    if (!dockRoot) return;
+    const svg = (paths) =>
+      `<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+    this.dock = mountDock(dockRoot, {
+      baseItemSize: 46,
+      magnification: 64,
+      distance: 170,
+      panelHeight: 62,
+      gap: 8,
+      items: [
+        {
+          route: "global",
+          label: "The Paradox",
+          active: true,
+          icon: svg(`<path d="M3 16c4 3 14 3 18 0l-2 4H5l-2-4Z"/><path d="M12 4v12M12 4l6 8h-6"/>`),
+          onClick: () => this.navigate("/global"),
+        },
+        {
+          route: "survival",
+          label: "Story Chapters",
+          icon: svg(`<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>`),
+          onClick: () => this.navigate("/survival"),
+          menu: [
+            { label: "Α · Survival", onClick: () => this.navigate("/survival") },
+            { label: "Β · Ecosystems", onClick: () => this.navigate("/ecosystems") },
+            { label: "Γ · Bots & AI", onClick: () => this.navigate("/ai") },
+            { label: "Δ · Size & Retention", onClick: () => this.navigate("/retention") },
+          ],
+        },
+        {
+          route: "explore",
+          label: "Browse Ships",
+          icon: svg(`<circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 0 0 18M12 3a14 14 0 0 1 0 18"/>`),
+          onClick: () => this.navigate("/explore"),
+        },
+        {
+          route: "repo",
+          label: "Inspect a Ship",
+          icon: svg(`<path d="m12 2 10 5-10 5L2 7l10-5Z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/>`),
+          onClick: () => this.navigate("/repo"),
+        },
+        {
+          route: "methodology",
+          label: "What We Proved",
+          icon: svg(`<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>`),
+          onClick: () => this.navigate("/methodology"),
+        },
+        { separator: true },
+        {
+          label: "Jump to Ship (Ctrl+K)",
+          icon: svg(`<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>`),
+          onClick: () => this.openCmdk?.(),
+        },
+      ],
+    });
+  }
+
   parseRoute() {
-    const raw = (window.location.hash || "#global").slice(1);
+    const fromHash = window.location.hash ? window.location.hash.slice(1) : "";
+    const rawPath = fromHash || window.location.pathname;
+    const raw = rawPath.replace(/^\/+|\/+$/g, "") || "global";
     if (raw.startsWith("repo/")) {
-      return { screen: "repo", slug: raw.slice(5) };
+      return { screen: "repo", chapter: null, slug: raw.slice(5) };
     }
     if (raw === "repo") {
       return {
         screen: "repo",
+        chapter: null,
         slug: this.currentSlug || this.featuredRepos[0]?.slug || this.repos[0]?.slug || "0xAX__linux-insides",
       };
     }
-    if (raw === "explore" || raw === "methodology" || raw === "global") {
-      return { screen: raw, slug: null };
+    if (["global", "survival", "ecosystems", "ai", "retention"].includes(raw)) {
+      return { screen: "global", chapter: raw, slug: null };
     }
-    return { screen: "global", slug: null };
+    if (raw === "explore" || raw === "methodology") {
+      return { screen: raw, chapter: null, slug: null };
+    }
+    return { screen: "global", chapter: "global", slug: null };
   }
 
-  async handleRoute() {
-    const { screen, slug } = this.parseRoute();
+  async renderAllStitchedSections() {
+    renderStitchedObservatory(
+      document.getElementById("global-root"),
+      this.indexData,
+      this.telemetryData
+    );
+    this.renderedScreens.global = true;
 
-    Object.entries(this.screens).forEach(([key, el]) => {
-      if (el) el.classList.toggle("hidden", key !== screen);
+    await this.ensureReposLoaded();
+    renderCorpusExplorer(
+      document.getElementById("explore-root"),
+      { ...this.indexData, repos: this.repos },
+      (selectedSlug) => this.navigate(`/repo/${selectedSlug}`)
+    );
+    this.renderedScreens.explore = true;
+
+    renderMethodology(
+      document.getElementById("methodology-root"),
+      this.telemetryData
+    );
+    this.renderedScreens.methodology = true;
+
+    const defaultSlug = this.featuredRepos[0]?.slug || this.repos[0]?.slug || "0xAX__linux-insides";
+    this.loadRepo(defaultSlug);
+
+    ["#screen-explore", "#screen-repo", "#screen-methodology"].forEach((sel) => {
+      animateContent(document.querySelector(sel), {
+        distance: 48,
+        duration: 0.75,
+        ease: "power3.out",
+        threshold: 0.08,
+      });
     });
+  }
 
-    document.querySelectorAll(".obs-pill").forEach((pill) => {
-      const active = pill.dataset.route === screen;
-      pill.classList.toggle("active", active);
-      pill.setAttribute("aria-selected", active ? "true" : "false");
-    });
-    this.navRubber?.sync(true);
+  setupLineSidebar() {
+    const rail = document.getElementById("line-sidebar-root");
+    if (!rail) return;
 
-    if (screen === "global" && !this.renderedScreens.global && this.indexData) {
-      renderGlobalObservatory(
-        document.getElementById("global-root"),
-        this.indexData,
-        this.telemetryData
-      );
-      this.renderedScreens.global = true;
-    } else if (screen === "explore" && !this.renderedScreens.explore) {
-      await this.ensureReposLoaded();
-      renderCorpusExplorer(
-        document.getElementById("explore-root"),
-        { ...this.indexData, repos: this.repos },
-        (selectedSlug) => {
-          window.location.hash = `#repo/${selectedSlug}`;
+    this.sectionItems = [
+      { id: "sec-paradox", route: "/global", dockRoute: "global", label: "The Paradox", crumb: "The Paradox" },
+      { id: "sec-survival", route: "/survival", dockRoute: "survival", label: "I · Survival", crumb: "Chapter I · Survival" },
+      { id: "sec-ecosystems", route: "/ecosystems", dockRoute: "survival", label: "II · Ecosystems", crumb: "Chapter II · Ecosystems" },
+      { id: "sec-ai", route: "/ai", dockRoute: "survival", label: "III · Bots & AI", crumb: "Chapter III · Bots & AI" },
+      { id: "sec-retention", route: "/retention", dockRoute: "survival", label: "IV · Retention", crumb: "Chapter IV · Size & Retention" },
+      { id: "screen-explore", route: "/explore", dockRoute: "explore", label: "Browse Ships", crumb: "Corpus Explorer" },
+      { id: "screen-repo", route: "/repo", dockRoute: "repo", label: "Inspect a Ship", crumb: "Ship Observatory" },
+      { id: "screen-methodology", route: "/methodology", dockRoute: "methodology", label: "Methodology", crumb: "Proof & Methodology" },
+    ];
+
+    this.branchTargets = [
+      { value: "paradox-bar", targetId: "sec-paradox", sectionId: "sec-paradox", dockRoute: "global", crumb: "The Paradox" },
+      { value: "surv-category", targetId: "survival-chart", sectionId: "sec-survival", dockRoute: "survival", crumb: "Chapter I · File type", survivalGroup: "category" },
+      { value: "surv-era", targetId: "survival-chart", sectionId: "sec-survival", dockRoute: "survival", crumb: "Chapter I · Pre-LLM vs AI", survivalGroup: "era" },
+      { value: "surv-language", targetId: "survival-chart", sectionId: "sec-survival", dockRoute: "survival", crumb: "Chapter I · Top languages", survivalGroup: "language" },
+      { value: "surv-bulk", targetId: "survival-chart", sectionId: "sec-survival", dockRoute: "survival", crumb: "Chapter I · Bulk filter", survivalGroup: "bulk" },
+      { value: "lang-shifts-chart", targetId: "lang-shifts-chart", sectionId: "sec-ecosystems", dockRoute: "survival", crumb: "Chapter II · Language shifts" },
+      { value: "dep-bloat-chart", targetId: "dep-bloat-chart", sectionId: "sec-ecosystems", dockRoute: "survival", crumb: "Chapter II · Dependency bloat" },
+      { value: "migrations-chart", targetId: "migrations-chart", sectionId: "sec-ecosystems", dockRoute: "survival", crumb: "Chapter II · Migrations" },
+      { value: "ai-surge-chart", targetId: "ai-surge-chart", sectionId: "sec-ai", dockRoute: "survival", crumb: "Chapter III · AI surge" },
+      { value: "bot-share-chart", targetId: "bot-share-chart", sectionId: "sec-ai", dockRoute: "survival", crumb: "Chapter III · Bot share" },
+      { value: "ai-agents-chart", targetId: "ai-agents-chart", sectionId: "sec-ai", dockRoute: "survival", crumb: "Chapter III · AI agents" },
+      { value: "ai-lang-era-chart", targetId: "ai-lang-era-chart", sectionId: "sec-ai", dockRoute: "survival", crumb: "Chapter III · Language & era" },
+      { value: "ai-lang-year-chart", targetId: "ai-lang-year-chart", sectionId: "sec-ai", dockRoute: "survival", crumb: "Chapter III · AI commits" },
+      { value: "ai-hygiene-chart", targetId: "ai-hygiene-chart", sectionId: "sec-ai", dockRoute: "survival", crumb: "Chapter III · Commit hygiene" },
+      { value: "retention-slope-chart", targetId: "retention-slope-chart", sectionId: "sec-retention", dockRoute: "survival", crumb: "Chapter IV · Retention" },
+      { value: "exp-scatter-chart", targetId: "exp-scatter-chart", sectionId: "screen-explore", dockRoute: "explore", crumb: "Corpus · Scatter map" },
+      { value: "explore-root", targetId: "explore-root", sectionId: "screen-explore", dockRoute: "explore", crumb: "Corpus Explorer" },
+      { value: "chart-container", targetId: "chart-container", sectionId: "screen-repo", dockRoute: "repo", crumb: "Ship · Streamgraph" },
+      { value: "repo-activity-drill", targetId: "repo-activity-drill", sectionId: "screen-repo", dockRoute: "repo", crumb: "Ship · Activity" },
+      { value: "repo-fossils-drill", targetId: "repo-fossils-drill", sectionId: "screen-repo", dockRoute: "repo", crumb: "Ship · Fossils" },
+      { value: "repo-deps-panel", targetId: "repo-deps-panel", sectionId: "screen-repo", dockRoute: "repo", crumb: "Ship · Dependencies" },
+      { value: "hyp-scorecard-chart", targetId: "hyp-scorecard-chart", sectionId: "screen-methodology", dockRoute: "methodology", crumb: "Methodology · H1–H6" },
+      { value: "methodology-root", targetId: "methodology-root", sectionId: "screen-methodology", dockRoute: "methodology", crumb: "Proof & Methodology" },
+    ];
+
+    const menuItems = [
+      { value: "paradox-bar", label: "The Paradox" },
+      {
+        label: "I · Survival",
+        sectionId: "sec-survival",
+        children: [
+          { value: "surv-category", label: "By file category" },
+          { value: "surv-era", label: "Pre-LLM vs. AI era" },
+          { value: "surv-language", label: "Top languages" },
+          { value: "surv-bulk", label: "Bulk-rewrite filter" },
+        ],
+      },
+      {
+        label: "II · Ecosystems",
+        sectionId: "sec-ecosystems",
+        children: [
+          { value: "lang-shifts-chart", label: "Language share shifts" },
+          { value: "dep-bloat-chart", label: "External packages / ship" },
+          { value: "migrations-chart", label: "Tooling migrations" },
+        ],
+      },
+      {
+        label: "III · Bots & AI",
+        sectionId: "sec-ai",
+        children: [
+          { value: "ai-surge-chart", label: "AI co-authored commits" },
+          { value: "bot-share-chart", label: "Bot commit share" },
+          { value: "ai-agents-chart", label: "AI agent distribution" },
+          { value: "ai-lang-era-chart", label: "AI share by language" },
+          { value: "ai-lang-year-chart", label: "AI commits by language" },
+          { value: "ai-hygiene-chart", label: "Burstiness & hygiene" },
+        ],
+      },
+      {
+        label: "IV · Retention",
+        sectionId: "sec-retention",
+        children: [{ value: "retention-slope-chart", label: "1-year retention by tier" }],
+      },
+      {
+        label: "Browse Ships",
+        sectionId: "screen-explore",
+        children: [
+          { value: "exp-scatter-chart", label: "Corpus scatter map" },
+          { value: "explore-root", label: "Ship directory" },
+        ],
+      },
+      {
+        label: "Inspect a Ship",
+        sectionId: "screen-repo",
+        children: [
+          { value: "chart-container", label: "Survival streamgraph" },
+          { value: "repo-activity-drill", label: "Monthly activity" },
+          { value: "repo-fossils-drill", label: "Code fossils" },
+          { value: "repo-deps-panel", label: "Dependencies & bots" },
+        ],
+      },
+      {
+        label: "Methodology",
+        sectionId: "screen-methodology",
+        children: [
+          { value: "hyp-scorecard-chart", label: "H1–H6 scorecard" },
+          { value: "methodology-root", label: "Definitions & open data" },
+        ],
+      },
+    ];
+
+    this.lineSidebar = mountBranchedMenu(rail, {
+      items: menuItems,
+      defaultOpen: [1],
+      defaultActive: "paradox-bar",
+      color: "#101b26",
+      accentColor: "#a83224",
+      lineColor: "#cfd9e0",
+      width: 248,
+      rowHeight: 32,
+      indent: 34,
+      trunk: 12,
+      radius: 9,
+      onSectionClick: (_index, item, isOpen) => {
+        if (isOpen && item.sectionId) {
+          document.getElementById(item.sectionId)?.scrollIntoView({ behavior: "smooth", block: "start" });
         }
-      );
-      this.renderedScreens.explore = true;
-    } else if (screen === "methodology" && !this.renderedScreens.methodology && this.telemetryData) {
-      renderMethodology(
-        document.getElementById("methodology-root"),
-        this.telemetryData
-      );
-      this.renderedScreens.methodology = true;
-    } else if (screen === "repo" && slug) {
-      this.ensureReposLoaded().catch(() => {});
+      },
+      onSelect: (value) => {
+        const meta = this.branchTargets.find((t) => t.value === value);
+        if (!meta) return;
+        if (meta.survivalGroup) {
+          const btn = document.querySelector(`#survival-group-toggle .obs-mini-btn[data-group="${meta.survivalGroup}"]`);
+          btn?.click();
+        }
+        const el = document.getElementById(meta.targetId);
+        if (el?.tagName === "DETAILS") el.open = true;
+        el?.scrollIntoView({ behavior: "smooth", block: "start" });
+      },
+    });
+  }
+
+  setupScrollSpy() {
+    if (!this.branchTargets?.length || !("IntersectionObserver" in window)) return;
+
+    // Observe granular chart targets first, plus section headers as fallback
+    const uniqueIds = Array.from(new Set(this.branchTargets.map((t) => t.targetId)));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => Math.abs(a.boundingClientRect.top - 120) - Math.abs(b.boundingClientRect.top - 120));
+        if (!visible.length) return;
+        const hitId = visible[0].target.id;
+        let meta = this.branchTargets.find((t) => t.targetId === hitId);
+        if (hitId === "survival-chart") {
+          const activeGroup = document.querySelector("#survival-group-toggle .obs-mini-btn.active")?.dataset.group || "category";
+          meta = this.branchTargets.find((t) => t.survivalGroup === activeGroup) || meta;
+        }
+        if (!meta) return;
+        this.lineSidebar?.setActive(meta.value, { autoExpand: true, accordion: true });
+        this.dock?.setActiveRoute(meta.dockRoute);
+      },
+      { rootMargin: "-18% 0px -58% 0px", threshold: 0 }
+    );
+    uniqueIds.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+  }
+
+  async handleRoute({ initial = false } = {}) {
+    const { screen, chapter, slug } = this.parseRoute();
+
+    const key = screen === "global" ? (chapter || "global") : screen;
+    const sectionMap = {
+      global: "sec-paradox",
+      survival: "sec-survival",
+      ecosystems: "sec-ecosystems",
+      ai: "sec-ai",
+      retention: "sec-retention",
+      explore: "screen-explore",
+      repo: "screen-repo",
+      methodology: "screen-methodology",
+    };
+
+    const targetId = sectionMap[key] || "sec-paradox";
+    const meta = (this.branchTargets || []).find((t) => t.sectionId === targetId);
+    if (meta) {
+      this.lineSidebar?.setActive(meta.value, { autoExpand: true, accordion: true });
+      this.dock?.setActiveRoute(meta.dockRoute);
+    }
+
+    if (screen === "repo" && slug) {
       this.loadRepo(slug);
     }
 
-    window.scrollTo({ top: 0, behavior: "auto" });
+    if (!(initial && key === "global")) {
+      const targetEl = document.getElementById(targetId);
+      targetEl?.scrollIntoView({ behavior: initial ? "auto" : "smooth", block: "start" });
+    }
   }
 
   renderFeaturedSelectors() {
@@ -293,7 +650,20 @@ class TheseusObservatory {
       this.currentSlug = slug;
 
       const meta = data.metadata || {};
-      if (this.repoTitle) this.repoTitle.textContent = data.repo_id || slug;
+      if (this.repoTitle) {
+        const label = data.repo_id || slug;
+        if (meta.url) {
+          const link = document.createElement("a");
+          link.href = meta.url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.className = "repo-title-link";
+          link.textContent = label;
+          this.repoTitle.replaceChildren(link);
+        } else {
+          this.repoTitle.textContent = label;
+        }
+      }
       if (this.repoMetaBadge) {
         const spdx = meta.spdx_id && meta.spdx_id !== "NOASSERTION" ? meta.spdx_id : "";
         this.repoMetaBadge.textContent = [
@@ -306,23 +676,19 @@ class TheseusObservatory {
       if (this.repoSubtitle) {
         this.repoSubtitle.textContent = `Tracking ${points.length} monthly snapshots (${years[0] || "--"}–${years[years.length - 1] || "--"}).`;
       }
-      if (this.repoDescription) {
-        this.repoDescription.innerHTML = meta.url
-          ? `<a href="${meta.url}" target="_blank" rel="noopener noreferrer" class="philosophy-link">${meta.url}</a>`
-          : "";
-      }
 
       this.updateActiveBtn(slug);
       this.renderChart();
       this.modeRubber?.sync(false);
       this.scaleRubber?.sync(false);
       updateInsights(this.points, this.years);
+      attachSpotlight(document.getElementById("screen-repo"), ".obs-card");
       renderFossils(this.fossils, data.repo_id, data.fossilsList);
       renderDependencies(data.top_dependencies, data.ai_summary);
     } catch (err) {
       if (err.name === "AbortError") return;
       console.error(err);
-      showError(this.chartError, `Failed to load data for ${slug}`);
+      showError(this.chartError, `Unable to load snapshots for ${slug}. Select another repository or refresh to try again.`);
     } finally {
       if (!signal.aborted) {
         showLoading(this.loadingState, this.chartContainer, false);
@@ -332,7 +698,7 @@ class TheseusObservatory {
 
   renderChart() {
     if (!this.points || this.points.length === 0) {
-      showError(this.chartError, "No snapshot data to display.");
+      showError(this.chartError, "No monthly snapshots are available for this repository yet. Select another repository above.");
       return;
     }
 
@@ -420,7 +786,7 @@ class TheseusObservatory {
 
     const select = (slug) => {
       close();
-      window.location.hash = `#repo/${slug}`;
+      this.navigate(`/repo/${slug}`);
     };
 
     const renderList = (query) => {
@@ -432,7 +798,7 @@ class TheseusObservatory {
       activeIdx = 0;
 
       if (!matches.length) {
-        results.innerHTML = `<li class="cmdk-empty">No repositories match "${query}"</li>`;
+        results.innerHTML = `<li class="cmdk-empty">No repositories match "${query}". Clear your search or try an owner, name, or language.</li>`;
         return;
       }
 
@@ -447,6 +813,7 @@ class TheseusObservatory {
         .join("");
     };
 
+    this.openCmdk = open;
     trigger?.addEventListener("click", open);
     backdrop?.addEventListener("click", close);
     closeBtn?.addEventListener("click", close);

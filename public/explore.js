@@ -4,8 +4,9 @@
 
 import { THEME, formatEraLabel, formatQuarter } from "./theme.js";
 import { enhanceGlideSelect } from "./ui.js";
+import { applyBlurText, attachMagnet } from "./reactbits.js";
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 10;
 
 function getSizeTier(lines) {
   if (lines < 10000) return "Small";
@@ -92,7 +93,7 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
     </div>
 
     <div class="explorer-meta-row">
-      <span id="exp-count"></span>
+      <span id="exp-count" role="status" aria-live="polite"></span>
       <span id="exp-page-info"></span>
     </div>
 
@@ -103,27 +104,27 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
             <th tabindex="0" role="button" aria-sort="none" data-sort="repo_id">Repository</th>
             <th tabindex="0" role="button" aria-sort="none" data-sort="primary_language">Language</th>
             <th tabindex="0" role="button" aria-sort="none" data-sort="era_cohort">Era</th>
-            <th tabindex="0" role="button" aria-sort="descending" data-sort="stargazer_count">Stars</th>
-            <th tabindex="0" role="button" aria-sort="none" data-sort="latest_source_lines">Lines of code</th>
-            <th tabindex="0" role="button" aria-sort="none" data-sort="latest_mean_age_years">Avg line lifespan</th>
-            <th tabindex="0" role="button" aria-sort="none" data-sort="months_captured">Months</th>
-            <th tabindex="0" role="button" aria-sort="none" data-sort="latest_ai_share">AI %</th>
-            <th tabindex="0" role="button" aria-sort="none" data-sort="latest_bot_share">Bot %</th>
+            <th class="num" tabindex="0" role="button" aria-sort="descending" data-sort="stargazer_count">Stars</th>
+            <th class="num" tabindex="0" role="button" aria-sort="none" data-sort="latest_source_lines">Lines of code</th>
+            <th class="num" tabindex="0" role="button" aria-sort="none" data-sort="latest_mean_age_years">Avg line lifespan</th>
+            <th class="num" tabindex="0" role="button" aria-sort="none" data-sort="months_captured">Months</th>
+            <th class="num" tabindex="0" role="button" aria-sort="none" data-sort="latest_ai_share">AI %</th>
+            <th class="num" tabindex="0" role="button" aria-sort="none" data-sort="latest_bot_share">Bot %</th>
           </tr>
         </thead>
         <tbody id="exp-tbody"></tbody>
       </table>
     </div>
 
-    <div class="explorer-pagination">
+    <div class="explorer-pagination" id="exp-pagination">
       <button type="button" id="exp-prev" class="obs-mini-btn">← Prev</button>
       <span id="exp-page-num"></span>
       <button type="button" id="exp-next" class="obs-mini-btn">Next →</button>
     </div>
-    <section class="submit-ship-cta" aria-label="Submit a repository">
+    <section class="submit-ship-cta" id="submit-ship-cta" aria-label="Request a repository">
           <div>
-            <h2 class="submit-ship-title">Send a ship to the dockyard</h2>
-            <p class="submit-ship-sub">Got a repo you want tracked? Suggest your own or nominate any public GitHub project for the next scrape.</p>
+            <h2 class="submit-ship-title">Missing a repository?</h2>
+            <p class="submit-ship-sub">Nominate any public GitHub repo via a quick issue for the next index update.</p>
           </div>
           <a
             href="https://github.com/Asifdotexe/theseus-dockyard/issues/new?template=submit-repo.yml&title=Repo+Request%3A+"
@@ -131,10 +132,26 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
             rel="noopener noreferrer"
             class="submit-ship-btn"
           >
-            Submit a repository →
+            Request on GitHub ↗
           </a>
       </section>
   `;
+
+  const paginationEl = root.querySelector("#exp-pagination");
+  const ctaEl = root.querySelector("#submit-ship-cta");
+  const railSlot = document.getElementById("rail-cta-slot");
+  if (ctaEl && railSlot && paginationEl && typeof window.matchMedia === "function") {
+    const desktopMql = window.matchMedia("(min-width: 1200px)");
+    const syncCtaPlacement = () => {
+      if (desktopMql.matches) {
+        if (ctaEl.parentElement !== railSlot) railSlot.appendChild(ctaEl);
+      } else if (ctaEl.parentElement !== root) {
+        paginationEl.insertAdjacentElement("afterend", ctaEl);
+      }
+    };
+    syncCtaPlacement();
+    desktopMql.addEventListener("change", syncCtaPlacement);
+  }
 
   const searchEl = root.querySelector("#exp-search");
   const langEl = root.querySelector("#exp-lang");
@@ -197,12 +214,12 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
         <td class="explorer-repo-name">${r.repo_id}</td>
         <td>${r.primary_language || "--"}</td>
         <td>${formatEraLabel(r.era_cohort) || "--"}</td>
-        <td>${(r.stargazer_count ?? 0).toLocaleString()}</td>
-        <td>${(r.latest_source_lines ?? 0).toLocaleString()}</td>
-        <td>${r.latest_mean_age_years != null ? r.latest_mean_age_years.toFixed(2) : "--"}</td>
-        <td>${r.months_captured ?? "--"}</td>
-        <td>${r.latest_ai_share != null ? r.latest_ai_share.toFixed(2) + "%" : "--"}</td>
-        <td>${r.latest_bot_share != null ? r.latest_bot_share.toFixed(2) + "%" : "--"}</td>
+        <td class="num">${(r.stargazer_count ?? 0).toLocaleString()}</td>
+        <td class="num">${(r.latest_source_lines ?? 0).toLocaleString()}</td>
+        <td class="num">${r.latest_mean_age_years != null ? r.latest_mean_age_years.toFixed(2) : "--"}</td>
+        <td class="num">${r.months_captured ?? "--"}</td>
+        <td class="num">${r.latest_ai_share != null ? r.latest_ai_share.toFixed(2) + "%" : "--"}</td>
+        <td class="num">${r.latest_bot_share != null ? r.latest_bot_share.toFixed(2) + "%" : "--"}</td>
       </tr>`
           )
           .join("")
@@ -277,7 +294,16 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
     });
   });
 
-  searchEl.addEventListener("input", () => { state.query = searchEl.value; state.page = 1; update(); });
+  searchEl.addEventListener("input", () => { state.query = searchEl.value.trim(); state.page = 1; update(); });
+  searchEl.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && searchEl.value) {
+      e.preventDefault();
+      searchEl.value = "";
+      state.query = "";
+      state.page = 1;
+      update();
+    }
+  });
   langEl.addEventListener("change", () => { state.language = langEl.value; state.page = 1; update(); });
   eraEl.addEventListener("change", () => { state.era = eraEl.value; state.page = 1; update(); });
   sizeEl.addEventListener("change", () => { state.size = sizeEl.value; state.page = 1; update(); });
@@ -299,6 +325,8 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
   });
 
   update({ refilter: true });
+  applyBlurText(root.querySelector("h1"));
+  attachMagnet(root, ".submit-ship-btn");
 }
 
 function buildScatterMapOnce(container, allRepos, onSelectRepo) {
@@ -343,7 +371,9 @@ function buildScatterMapOnce(container, allRepos, onSelectRepo) {
 
   g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5, "~s"));
   g.append("g").call(d3.axisLeft(y).ticks(5));
-  g.selectAll(".tick text, .domain, .tick line").attr("fill", THEME.mist).attr("stroke", "rgba(16, 27, 38, 0.15)");
+  g.selectAll(".domain").attr("fill", "none").attr("stroke", "rgba(16, 27, 38, 0.2)").attr("stroke-width", 1);
+  g.selectAll(".tick line").attr("stroke", "rgba(16, 27, 38, 0.15)");
+  g.selectAll(".tick text").attr("fill", THEME.mist).attr("stroke", "none").style("font-family", "var(--font-mono)").style("font-size", "12px");
 
   g.append("text")
     .attr("x", iw / 2)
