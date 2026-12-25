@@ -97,13 +97,28 @@ export function renderMethodology(root, telemetryData) {
   drawScorecard(root.querySelector("#hyp-scorecard-chart"), hyps, hypAccordion);
 }
 
+const HYP_SHORT_LABELS = {
+  H1: "H1: AI-era faster turnover [δ]",
+  H2: "H2: Tests/CI outlast source [r]",
+  H3: "H3: Larger teams churn faster [ρ]",
+  H4: "H4: Large repos hold code longer [δ]",
+  H5: "H5: Static typing outlasts dynamic [δ]",
+  H6: "H6: Bot share lowers survival [ρ]",
+};
+
 function drawScorecard(container, hyps, hypAccordion) {
   const d3 = window.d3;
   if (!hyps.length) return;
 
-  const W = 780;
-  const H = Math.max(220, hyps.length * 44 + 40);
-  const m = { top: 14, right: 64, bottom: 32, left: 68 };
+  const fmtCompactP = (p) => {
+    if (p == null) return "insufficient n";
+    if (p < 0.0001) return "p < 0.0001";
+    return `p=${Number(p).toFixed(4)}`;
+  };
+
+  const W = 820;
+  const H = Math.max(260, hyps.length * 46 + 64);
+  const m = { top: 14, right: 32, bottom: 48, left: 282 };
   const iw = W - m.left - m.right;
   const ih = H - m.top - m.bottom;
 
@@ -115,25 +130,35 @@ function drawScorecard(container, hyps, hypAccordion) {
     .attr("viewBox", `0 0 ${W} ${H}`);
   const g = svg.append("g").attr("transform", `translate(${m.left},${m.top})`);
 
-  const x = d3.scaleLinear().domain([-1, 1]).range([0, iw]);
-  const y = d3.scaleBand().domain(hyps.map((h) => h.id)).range([0, ih]).padding(0.32);
+  const effects = hyps.map((h) => Number(h.effect_size || 0));
+  const minE = Math.min(...effects, -0.05);
+  const maxE = Math.max(...effects, 0.05);
+  const span = Math.max(maxE - minE, 0.2);
+
+  const x = d3.scaleLinear().domain([minE - span * 2.15, maxE + span * 1.15]).range([0, iw]);
+  const y = d3.scaleBand().domain(hyps.map((h) => h.id)).range([0, ih]).padding(0.34);
 
   g.append("g").attr("class", "swd-grid").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5).tickSize(-ih).tickFormat(""));
   g.selectAll(".swd-grid path.domain").remove();
   g.selectAll(".swd-grid line").attr("stroke", "rgba(16, 27, 38, 0.08)").attr("stroke-dasharray", "2,3");
 
-  g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5));
-  g.append("g").call(d3.axisLeft(y));
-  g.selectAll(".tick text, .domain, .tick line")
-    .attr("fill", THEME.mist)
-    .attr("stroke", "rgba(16, 27, 38, 0.15)");
+  const xAxisG = g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5).tickFormat((v) => Number(v).toFixed(2)));
+  xAxisG.select(".domain").attr("fill", "none").attr("stroke", "rgba(16, 27, 38, 0.15)");
+  xAxisG.selectAll(".tick line").attr("stroke", "rgba(16, 27, 38, 0.15)");
+  xAxisG.selectAll(".tick text").attr("fill", THEME.mist);
+
+  const yAxisG = g.append("g").call(d3.axisLeft(y).tickFormat((id) => HYP_SHORT_LABELS[id] || id));
+  yAxisG.select(".domain").remove();
+  yAxisG.selectAll(".tick line").remove();
+  yAxisG.selectAll(".tick text").attr("fill", THEME.mist).style("font-size", "13px");
 
   g.append("line")
     .attr("x1", x(0))
     .attr("x2", x(0))
     .attr("y1", 0)
     .attr("y2", ih)
-    .attr("stroke", THEME.frost);
+    .attr("stroke", THEME.frost)
+    .attr("stroke-dasharray", "4,3");
 
   g.selectAll("rect")
     .data(hyps)
@@ -156,11 +181,31 @@ function drawScorecard(container, hyps, hypAccordion) {
     .enter()
     .append("text")
     .attr("class", "swd-val-label")
-    .attr("x", (d) => (d.effect_size >= 0 ? x(d.effect_size) + 6 : x(d.effect_size) - 6))
+    .attr("x", (d) => (d.effect_size >= 0 ? x(d.effect_size) + 8 : x(d.effect_size) - 8))
     .attr("y", (d) => y(d.id) + y.bandwidth() / 2 + 4)
     .attr("text-anchor", (d) => (d.effect_size >= 0 ? "start" : "end"))
-    .attr("fill", THEME.ink)
+    .attr("fill", (d) => (d.verdict === "Supported" ? THEME.terracotta : THEME.mist))
     .style("font-family", "var(--font-mono)")
-    .style("font-size", "12px")
-    .text((d) => d.effect_size.toFixed(3));
+    .style("font-size", "13px")
+    .style("font-weight", (d) => (d.verdict === "Supported" ? "600" : "400"))
+    .text((d) => {
+      const sign = d.effect_size >= 0 ? "+" : "";
+      return `${sign}${d.effect_size.toFixed(3)} | ${d.verdict} (${fmtCompactP(d.p_adj)})`;
+    });
+
+  g.append("text")
+    .attr("x", 0)
+    .attr("y", ih + 38)
+    .attr("text-anchor", "start")
+    .attr("fill", THEME.frost)
+    .style("font-size", "13px")
+    .text("← Lower survival / Faster churn");
+
+  g.append("text")
+    .attr("x", iw)
+    .attr("y", ih + 38)
+    .attr("text-anchor", "end")
+    .attr("fill", THEME.frost)
+    .style("font-size", "13px")
+    .text("Higher survival / Longer-lived →");
 }

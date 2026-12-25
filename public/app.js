@@ -18,6 +18,7 @@ import {
   attachLegendHandlers,
   attachRubberSegment,
   hideError,
+  initAccordionGroup,
   initHelpTooltips,
   initSourceStack,
   renderDependencies,
@@ -145,6 +146,14 @@ class TheseusObservatory {
     this.modeRubber = attachRubberSegment(this.vizToggle);
     this.scaleRubber = attachRubberSegment(this.scaleToggle);
     this.repoRubber = attachRubberSegment(this.repoSelector);
+    initAccordionGroup(document.getElementById("screen-repo"), ".obs-drilldown", {
+      multiple: true,
+      onFirstOpen: (_body, el) => {
+        if (el.id === "repo-activity-drill" && this.points.length && this.chartRenderer.xScale) {
+          this.chartRenderer.renderActivityStrip(this.points, this.chartRenderer.xScale, this.chartRenderer.chartWidth);
+        }
+      },
+    });
 
     try {
       const [summaryData, telemetryData] = await Promise.all([

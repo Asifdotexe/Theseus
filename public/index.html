@@ -195,7 +195,6 @@
             <!-- SCREEN 3: PER-REPO OBSERVATORY (#repo/<slug>) -->
             <section id="screen-repo" class="observatory-screen hidden" aria-label="Repo Observatory">
             <header class="hero">
-                <div class="author-badge" id="repo-meta-badge">Project by Asif Sayyed</div>
                 <h1 class="title" id="repo-title">The Ship of Theseus</h1>
                 <p class="subtitle" id="repo-subtitle">
                     Track how much of your codebase's original code still
@@ -210,46 +209,6 @@
                         aria-label="Repository Selection"
                     >
                         <!-- Selectors will be injected here -->
-                    </div>
-
-                    <div class="settings-row">
-                        <div class="settings-group">
-                            <span class="control-label">Mode:</span>
-                            <div
-                                id="viz-mode-toggle"
-                                class="selector-pill small"
-                                role="group"
-                            >
-                                <button
-                                    class="mode-btn active"
-                                    data-mode="chronological"
-                                >
-                                    Chrono
-                                </button>
-                                <button class="mode-btn" data-mode="identity">
-                                    Identity
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="settings-group">
-                            <span class="control-label">Scale:</span>
-                            <div
-                                id="scale-toggle"
-                                class="selector-pill small"
-                                role="group"
-                            >
-                                <button
-                                    class="scale-btn active"
-                                    data-scale="linear"
-                                >
-                                    Linear
-                                </button>
-                                <button class="scale-btn" data-scale="log">
-                                    Log
-                                </button>
-                            </div>
-                        </div>
                     </div>
                 </div>
 
@@ -306,18 +265,25 @@
                     <div class="hud-cell"><span class="hud-label">Original timber</span><span class="hud-val" id="hud-foundation">--</span></div>
                     <div class="hud-cell"><span class="hud-label">Avg line lifespan</span><span class="hud-val" id="hud-age">--</span></div>
                     <div class="hud-cell"><span class="hud-label">Total lines</span><span class="hud-val" id="hud-lines">--</span></div>
-                    <div class="hud-cell"><span class="hud-label">Commits</span><span class="hud-val" id="hud-commits">--</span></div>
-                    <div class="hud-cell"><span class="hud-label">Authors</span><span class="hud-val" id="hud-authors">--</span></div>
-                    <div class="hud-cell"><span class="hud-label">Bots &amp; AI</span><span class="hud-val" id="hud-automation">--</span></div>
                     <span id="hud-bulk-flag" class="hud-bulk-flag hidden">Bulk rewrite</span>
                 </div>
 
                 <div id="chart-container" class="chart-wrapper">
                     <div class="chart-top-bar">
                         <div id="chart-legend" class="chart-legend"></div>
-                        <button type="button" id="core-sample-pill" class="core-sample-pill hidden" aria-label="Clear isolated year">
-                            Core Sample: <strong id="core-sample-year">----</strong> ×
-                        </button>
+                        <div class="chart-micro-controls">
+                            <button type="button" id="core-sample-pill" class="core-sample-pill hidden" aria-label="Clear isolated year">
+                                Core Sample: <strong id="core-sample-year">----</strong> ×
+                            </button>
+                            <div id="viz-mode-toggle" class="selector-pill small" role="group" aria-label="Visualization mode">
+                                <button class="mode-btn active" data-mode="chronological">Chrono</button>
+                                <button class="mode-btn" data-mode="identity">Identity</button>
+                            </div>
+                            <div id="scale-toggle" class="selector-pill small" role="group" aria-label="Y-axis scale">
+                                <button class="scale-btn active" data-scale="linear">Linear</button>
+                                <button class="scale-btn" data-scale="log">Log</button>
+                            </div>
+                        </div>
                     </div>
                     <svg
                         id="main-chart"
@@ -326,6 +292,25 @@
                         aria-label="Lines of code over time, stacked area chart showing code composition by year of origin"
                         aria-describedby="tooltip"
                     ></svg>
+                    <div
+                        id="tooltip"
+                        class="custom-tooltip hidden"
+                        role="tooltip"
+                    ></div>
+                </div>
+            </section>
+
+            <details class="obs-drilldown" id="repo-activity-drill">
+                <summary>
+                    <span class="drill-title"><span class="chapter-num">Α</span>Commit &amp; bot activity</span>
+                    <span class="drill-hint">Monthly commits, unique authors, AI &amp; bot automation strip</span>
+                </summary>
+                <div class="drill-body">
+                    <div class="activity-hud-row" aria-live="polite">
+                        <div class="hud-cell"><span class="hud-label">Commits</span><span class="hud-val" id="hud-commits">--</span></div>
+                        <div class="hud-cell"><span class="hud-label">Authors</span><span class="hud-val" id="hud-authors">--</span></div>
+                        <div class="hud-cell"><span class="hud-label">Bots &amp; AI</span><span class="hud-val" id="hud-automation">--</span></div>
+                    </div>
                     <div class="activity-strip-wrap">
                         <div class="activity-strip-head">
                             <span class="obs-chart-legend" style="margin:0;gap:12px">
@@ -338,13 +323,8 @@
                         </div>
                         <svg id="activity-strip" class="activity-strip-svg" aria-label="Monthly commit and automation activity"></svg>
                     </div>
-                    <div
-                        id="tooltip"
-                        class="custom-tooltip hidden"
-                        role="tooltip"
-                    ></div>
                 </div>
-            </section>
+            </details>
 
             <section
                 class="insights-grid"
@@ -444,13 +424,14 @@
                 </div>
             </section>
 
-            <section class="fossil-finder surface-panel">
-                <h2 class="section-title">Relic chamber</h2>
-                <p class="fossil-hint">
-                    Click the file path below to view the exact line on GitHub
-                </p>
-                <p id="fossils-empty" class="obs-card-sub hidden">No surviving code fossils recorded for this repository.</p>
-                <div class="fossil-grid" id="fossil-grid">
+            <details class="obs-drilldown" id="fossils-panel">
+                <summary>
+                    <span class="drill-title"><span class="chapter-num">Β</span>Code fossils</span>
+                    <span class="drill-hint">Oldest historical line vs. oldest surviving line on GitHub</span>
+                </summary>
+                <div class="drill-body">
+                    <p id="fossils-empty" class="obs-card-sub hidden">No surviving code fossils recorded for this repository.</p>
+                    <div class="fossil-grid" id="fossil-grid">
                     <div class="fossil-card" id="fossil-genesis">
                         <div class="fossil-header">
                             <span class="fossil-label">Historical Fossil · <span id="genesis-category">--</span></span>
@@ -496,17 +477,18 @@
                         </p>
                     </div>
                 </div>
-            </section>
-
-            <section class="obs-card" id="repo-deps-panel" style="margin-top: 2rem">
-                <div class="obs-card-head">
-                    <div>
-                        <h2 class="obs-card-title">Dependencies and automation</h2>
-                        <p class="obs-card-sub">Runtime and dev packages by ecosystem, alongside commit automation.</p>
-                    </div>
                 </div>
-                <div id="repo-deps-body"></div>
-            </section>
+            </details>
+
+            <details class="obs-drilldown" id="repo-deps-panel">
+                <summary>
+                    <span class="drill-title"><span class="chapter-num">Γ</span>Dependencies &amp; automation</span>
+                    <span class="drill-hint">Runtime and dev packages by ecosystem, alongside commit automation</span>
+                </summary>
+                <div class="drill-body">
+                    <div id="repo-deps-body"></div>
+                </div>
+            </details>
 
             </section><!-- /#screen-repo -->
 
