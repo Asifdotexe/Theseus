@@ -92,7 +92,7 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
     </div>
 
     <div class="explorer-meta-row">
-      <span id="exp-count"></span>
+      <span id="exp-count" role="status" aria-live="polite"></span>
       <span id="exp-page-info"></span>
     </div>
 
@@ -103,12 +103,12 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
             <th tabindex="0" role="button" aria-sort="none" data-sort="repo_id">Repository</th>
             <th tabindex="0" role="button" aria-sort="none" data-sort="primary_language">Language</th>
             <th tabindex="0" role="button" aria-sort="none" data-sort="era_cohort">Era</th>
-            <th tabindex="0" role="button" aria-sort="descending" data-sort="stargazer_count">Stars</th>
-            <th tabindex="0" role="button" aria-sort="none" data-sort="latest_source_lines">Lines of code</th>
-            <th tabindex="0" role="button" aria-sort="none" data-sort="latest_mean_age_years">Avg line lifespan</th>
-            <th tabindex="0" role="button" aria-sort="none" data-sort="months_captured">Months</th>
-            <th tabindex="0" role="button" aria-sort="none" data-sort="latest_ai_share">AI %</th>
-            <th tabindex="0" role="button" aria-sort="none" data-sort="latest_bot_share">Bot %</th>
+            <th class="num" tabindex="0" role="button" aria-sort="descending" data-sort="stargazer_count">Stars</th>
+            <th class="num" tabindex="0" role="button" aria-sort="none" data-sort="latest_source_lines">Lines of code</th>
+            <th class="num" tabindex="0" role="button" aria-sort="none" data-sort="latest_mean_age_years">Avg line lifespan</th>
+            <th class="num" tabindex="0" role="button" aria-sort="none" data-sort="months_captured">Months</th>
+            <th class="num" tabindex="0" role="button" aria-sort="none" data-sort="latest_ai_share">AI %</th>
+            <th class="num" tabindex="0" role="button" aria-sort="none" data-sort="latest_bot_share">Bot %</th>
           </tr>
         </thead>
         <tbody id="exp-tbody"></tbody>
@@ -197,12 +197,12 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
         <td class="explorer-repo-name">${r.repo_id}</td>
         <td>${r.primary_language || "--"}</td>
         <td>${formatEraLabel(r.era_cohort) || "--"}</td>
-        <td>${(r.stargazer_count ?? 0).toLocaleString()}</td>
-        <td>${(r.latest_source_lines ?? 0).toLocaleString()}</td>
-        <td>${r.latest_mean_age_years != null ? r.latest_mean_age_years.toFixed(2) : "--"}</td>
-        <td>${r.months_captured ?? "--"}</td>
-        <td>${r.latest_ai_share != null ? r.latest_ai_share.toFixed(2) + "%" : "--"}</td>
-        <td>${r.latest_bot_share != null ? r.latest_bot_share.toFixed(2) + "%" : "--"}</td>
+        <td class="num">${(r.stargazer_count ?? 0).toLocaleString()}</td>
+        <td class="num">${(r.latest_source_lines ?? 0).toLocaleString()}</td>
+        <td class="num">${r.latest_mean_age_years != null ? r.latest_mean_age_years.toFixed(2) : "--"}</td>
+        <td class="num">${r.months_captured ?? "--"}</td>
+        <td class="num">${r.latest_ai_share != null ? r.latest_ai_share.toFixed(2) + "%" : "--"}</td>
+        <td class="num">${r.latest_bot_share != null ? r.latest_bot_share.toFixed(2) + "%" : "--"}</td>
       </tr>`
           )
           .join("")
@@ -277,7 +277,16 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
     });
   });
 
-  searchEl.addEventListener("input", () => { state.query = searchEl.value; state.page = 1; update(); });
+  searchEl.addEventListener("input", () => { state.query = searchEl.value.trim(); state.page = 1; update(); });
+  searchEl.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && searchEl.value) {
+      e.preventDefault();
+      searchEl.value = "";
+      state.query = "";
+      state.page = 1;
+      update();
+    }
+  });
   langEl.addEventListener("change", () => { state.language = langEl.value; state.page = 1; update(); });
   eraEl.addEventListener("change", () => { state.era = eraEl.value; state.page = 1; update(); });
   sizeEl.addEventListener("change", () => { state.size = sizeEl.value; state.page = 1; update(); });

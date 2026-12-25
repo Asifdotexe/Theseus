@@ -326,10 +326,10 @@ export function renderDependencies(deps = [], aiSummary = null) {
       .map((d) => {
         const isDev = d.dep_kind === "dev";
         const ver = d.version_spec || "*";
-        return `<a href="#global" class="dep-pill ${isDev ? "dev" : "runtime"}" title="${d.dep_kind || "runtime"} · ${ver}">
+        return `<div class="dep-pill ${isDev ? "dev" : "runtime"}" title="${d.dep_kind || "runtime"} · ${ver}">
           <span class="dep-pkg">${d.package}</span>
           <span class="dep-ver">${ver}</span>
-        </a>`;
+        </div>`;
       })
       .join("");
     sections.push(`

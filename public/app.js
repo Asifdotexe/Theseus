@@ -302,7 +302,20 @@ class TheseusObservatory {
       this.currentSlug = slug;
 
       const meta = data.metadata || {};
-      if (this.repoTitle) this.repoTitle.textContent = data.repo_id || slug;
+      if (this.repoTitle) {
+        const label = data.repo_id || slug;
+        if (meta.url) {
+          const link = document.createElement("a");
+          link.href = meta.url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.className = "repo-title-link";
+          link.textContent = label;
+          this.repoTitle.replaceChildren(link);
+        } else {
+          this.repoTitle.textContent = label;
+        }
+      }
       if (this.repoMetaBadge) {
         const spdx = meta.spdx_id && meta.spdx_id !== "NOASSERTION" ? meta.spdx_id : "";
         this.repoMetaBadge.textContent = [
@@ -314,11 +327,6 @@ class TheseusObservatory {
       }
       if (this.repoSubtitle) {
         this.repoSubtitle.textContent = `Tracking ${points.length} monthly snapshots (${years[0] || "--"}–${years[years.length - 1] || "--"}).`;
-      }
-      if (this.repoDescription) {
-        this.repoDescription.innerHTML = meta.url
-          ? `<a href="${meta.url}" target="_blank" rel="noopener noreferrer" class="philosophy-link">${meta.url}</a>`
-          : "";
       }
 
       this.updateActiveBtn(slug);
