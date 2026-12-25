@@ -4,8 +4,9 @@
 
 import { THEME, formatEraLabel, formatQuarter } from "./theme.js";
 import { enhanceGlideSelect } from "./ui.js";
+import { applyBlurText, attachMagnet } from "./reactbits.js";
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 10;
 
 function getSizeTier(lines) {
   if (lines < 10000) return "Small";
@@ -115,15 +116,15 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
       </table>
     </div>
 
-    <div class="explorer-pagination">
+    <div class="explorer-pagination" id="exp-pagination">
       <button type="button" id="exp-prev" class="obs-mini-btn">← Prev</button>
       <span id="exp-page-num"></span>
       <button type="button" id="exp-next" class="obs-mini-btn">Next →</button>
     </div>
-    <section class="submit-ship-cta" aria-label="Submit a repository">
+    <section class="submit-ship-cta" id="submit-ship-cta" aria-label="Request a repository">
           <div>
-            <h2 class="submit-ship-title">Send a ship to the dockyard</h2>
-            <p class="submit-ship-sub">Got a repo you want tracked? Suggest your own or nominate any public GitHub project for the next scrape.</p>
+            <h2 class="submit-ship-title">Missing a repository?</h2>
+            <p class="submit-ship-sub">Nominate any public GitHub repo via a quick issue for the next index update.</p>
           </div>
           <a
             href="https://github.com/Asifdotexe/theseus-dockyard/issues/new?template=submit-repo.yml&title=Repo+Request%3A+"
@@ -131,10 +132,26 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
             rel="noopener noreferrer"
             class="submit-ship-btn"
           >
-            Submit a repository →
+            Request on GitHub ↗
           </a>
       </section>
   `;
+
+  const paginationEl = root.querySelector("#exp-pagination");
+  const ctaEl = root.querySelector("#submit-ship-cta");
+  const railSlot = document.getElementById("rail-cta-slot");
+  if (ctaEl && railSlot && paginationEl && typeof window.matchMedia === "function") {
+    const desktopMql = window.matchMedia("(min-width: 1200px)");
+    const syncCtaPlacement = () => {
+      if (desktopMql.matches) {
+        if (ctaEl.parentElement !== railSlot) railSlot.appendChild(ctaEl);
+      } else if (ctaEl.parentElement !== root) {
+        paginationEl.insertAdjacentElement("afterend", ctaEl);
+      }
+    };
+    syncCtaPlacement();
+    desktopMql.addEventListener("change", syncCtaPlacement);
+  }
 
   const searchEl = root.querySelector("#exp-search");
   const langEl = root.querySelector("#exp-lang");
@@ -308,6 +325,8 @@ export function renderCorpusExplorer(root, indexData, onSelectRepo) {
   });
 
   update({ refilter: true });
+  applyBlurText(root.querySelector("h1"));
+  attachMagnet(root, ".submit-ship-btn");
 }
 
 function buildScatterMapOnce(container, allRepos, onSelectRepo) {

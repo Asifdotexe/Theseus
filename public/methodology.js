@@ -4,6 +4,7 @@
 
 import { THEME } from "./theme.js";
 import { initAccordionGroup } from "./ui.js";
+import { applyBlurText, staggerReveal } from "./reactbits.js";
 
 export function renderMethodology(root, telemetryData) {
   const hyps = telemetryData.hypotheses || [];
@@ -95,6 +96,8 @@ export function renderMethodology(root, telemetryData) {
 
   const hypAccordion = initAccordionGroup(root, ".hyp-drawer", { multiple: true });
   drawScorecard(root.querySelector("#hyp-scorecard-chart"), hyps, hypAccordion);
+  applyBlurText(root.querySelector("h1"));
+  staggerReveal(root, ".hyp-drawer");
 }
 
 const HYP_SHORT_LABELS = {

@@ -6,6 +6,7 @@
 import { fetchLanguages } from "./api.js";
 import { THEME as COLORS, SERIES_PALETTE } from "./theme.js";
 import { attachRubberSegment, initAccordionGroup, initGooeyNav } from "./ui.js";
+import { animateContent, animateCountUp, applyBlurText, attachMagnet, attachSpotlight, staggerReveal } from "./reactbits.js";
 
 let sharedTooltip = null;
 function getTooltip() {
@@ -50,7 +51,7 @@ function styleAxis(g, { hideDomain = false } = {}) {
   g.selectAll("line").remove();
   const dom = g.selectAll("path.domain");
   if (hideDomain) dom.remove();
-  else dom.attr("stroke", "rgba(16, 27, 38, 0.14)");
+  else dom.attr("stroke", COLORS.axisLine);
 }
 
 function addGrid(g, scale, span, { axis = "y", ticks = 5 } = {}) {
@@ -63,12 +64,87 @@ function addGrid(g, scale, span, { axis = "y", ticks = 5 } = {}) {
   grid.call(gen);
   grid.selectAll("path.domain").remove();
   grid.selectAll("line")
-    .attr("stroke", "rgba(16, 27, 38, 0.08)")
+    .attr("stroke", COLORS.gridLine)
     .attr("stroke-dasharray", "2,3");
   return grid;
 }
 
-export function renderGlobalObservatory(root, indexData, telemetryData) {
+function renderChapterFooter(prev, next) {
+  return `
+    <nav class="chapter-nav" aria-label="Chapter progression">
+      ${prev ? `<a href="${prev.href}" class="chapter-nav-link prev" data-nav>← ${prev.label}</a>` : `<span></span>`}
+      ${next ? `<a href="${next.href}" class="chapter-nav-link next" data-nav>${next.label} →</a>` : `<span></span>`}
+    </nav>
+  `;
+}
+
+export function renderGlobalObservatory(root, indexData, telemetryData, chapter = "global") {
+  if (chapter === "survival") {
+    root.innerHTML = `
+      <header class="obs-header">
+        <div class="greek-epigraph"><span class="chapter-num">Α</span>Chapter I · Survival</div>
+        <h1>Which parts of a codebase survive longest?</h1>
+        <p>Compare file categories, Pre-LLM vs. AI-era cohorts, and top programming languages over 120 months.</p>
+      </header>
+      <div id="chapter-stage"></div>
+      ${renderChapterFooter({ href: "#/global", label: "The Paradox" }, { href: "#/ecosystems", label: "Chapter II: Ecosystems" })}
+    `;
+    renderSurvivalTab(root.querySelector("#chapter-stage"), indexData);
+    applyBlurText(root.querySelector("h1"));
+    attachMagnet(root);
+    return;
+  }
+
+  if (chapter === "ecosystems") {
+    root.innerHTML = `
+      <header class="obs-header">
+        <div class="greek-epigraph"><span class="chapter-num">Β</span>Chapter II · Ecosystems</div>
+        <h1>How ecosystems and dependencies shift</h1>
+        <p>Language share gains and losses, direct dependency growth, and head-to-head tooling migrations.</p>
+      </header>
+      <div id="chapter-stage"></div>
+      ${renderChapterFooter({ href: "#/survival", label: "Chapter I: Survival" }, { href: "#/ai", label: "Chapter III: Bots & AI" })}
+    `;
+    renderEcosystemsTab(root.querySelector("#chapter-stage"), telemetryData);
+    applyBlurText(root.querySelector("h1"));
+    attachSpotlight(root);
+    attachMagnet(root);
+    return;
+  }
+
+  if (chapter === "ai") {
+    root.innerHTML = `
+      <header class="obs-header">
+        <div class="greek-epigraph"><span class="chapter-num">Γ</span>Chapter III · Bots &amp; AI</div>
+        <h1>Bots and AI coding agents in git history</h1>
+        <p>Explicit AI co-authoring, autonomous bot share, agent distribution, and commit hygiene across tiers.</p>
+      </header>
+      <div id="chapter-stage"></div>
+      ${renderChapterFooter({ href: "#/ecosystems", label: "Chapter II: Ecosystems" }, { href: "#/retention", label: "Chapter IV: Size & Retention" })}
+    `;
+    renderAiTab(root.querySelector("#chapter-stage"), telemetryData);
+    applyBlurText(root.querySelector("h1"));
+    attachSpotlight(root);
+    attachMagnet(root);
+    return;
+  }
+
+  if (chapter === "retention") {
+    root.innerHTML = `
+      <header class="obs-header">
+        <div class="greek-epigraph"><span class="chapter-num">Δ</span>Chapter IV · Codebase Size</div>
+        <h1>Does repository size change survival?</h1>
+        <p>1-year source code retention across Small, Medium, Large, and Monorepo codebases.</p>
+      </header>
+      <div id="chapter-stage"></div>
+      ${renderChapterFooter({ href: "#/ai", label: "Chapter III: Bots & AI" }, { href: "#/explore", label: "Browse all ships" })}
+    `;
+    renderRetentionTab(root.querySelector("#chapter-stage"), telemetryData);
+    applyBlurText(root.querySelector("h1"));
+    attachMagnet(root);
+    return;
+  }
+
   const overall = indexData.macro_entropy?.overall_source || {};
   const surv12 = overall.survival_12m != null ? (overall.survival_12m * 100).toFixed(1) : "--";
   const halfLife = overall.half_life_months != null ? overall.half_life_months.toFixed(1) : "--";
@@ -98,11 +174,11 @@ export function renderGlobalObservatory(root, indexData, telemetryData) {
           <p class="obs-card-sub">Share of original source lines still standing vs. replaced over time</p>
         </div>
         <div class="horizon-tabs" id="paradox-horizon-toggle" role="group" aria-label="Time horizon">
-          <button class="horizon-btn" data-months="6">6 months</button>
-          <button class="horizon-btn active" data-months="12">1 year</button>
-          <button class="horizon-btn" data-months="24">2 years</button>
-          <button class="horizon-btn" data-months="60">5 years</button>
-          <button class="horizon-btn" data-months="120">10 years</button>
+          <button type="button" class="horizon-btn" data-months="6">6 months</button>
+          <button type="button" class="horizon-btn active" data-months="12">1 year</button>
+          <button type="button" class="horizon-btn" data-months="24">2 years</button>
+          <button type="button" class="horizon-btn" data-months="60">5 years</button>
+          <button type="button" class="horizon-btn" data-months="120">10 years</button>
         </div>
       </div>
 
@@ -137,49 +213,15 @@ export function renderGlobalObservatory(root, indexData, telemetryData) {
       </div>
     </section>
 
-    <section class="drilldown-stack" aria-label="Detailed breakdowns">
-      <div class="drilldown-intro">
-        <span>Open any chapter for the numbers behind it</span>
-        <span class="drilldown-actions">
-          <a href="#explore" class="philosophy-link">Browse all ships →</a>
-        </span>
-      </div>
-
-      <details class="obs-drilldown" id="drill-survival">
-        <summary>
-          <span class="drill-title"><span class="chapter-num">Α</span>Survival by file type, era &amp; language</span>
-          <span class="drill-hint">Tests vs. source, Pre-LLM vs. AI-Era, and top languages</span>
-        </summary>
-        <div class="drill-body" id="drill-survival-body"></div>
-      </details>
-
-      <details class="obs-drilldown" id="drill-ecosystems">
-        <summary>
-          <span class="drill-title"><span class="chapter-num">Β</span>How ecosystems &amp; packages shift</span>
-          <span class="drill-hint">Language share shifts, Python/JS/Rust/Go migrations, and dependency growth</span>
-        </summary>
-        <div class="drill-body" id="drill-ecosystems-body"></div>
-      </details>
-
-      <details class="obs-drilldown" id="drill-ai">
-        <summary>
-          <span class="drill-title"><span class="chapter-num">Γ</span>Bots &amp; AI coding agents</span>
-          <span class="drill-hint">Bot share, AI trailer surge, agent breakdown, and commit hygiene</span>
-        </summary>
-        <div class="drill-body" id="drill-ai-body"></div>
-      </details>
-
-      <details class="obs-drilldown" id="drill-retention">
-        <summary>
-          <span class="drill-title"><span class="chapter-num">Δ</span>Does repository size change survival?</span>
-          <span class="drill-hint">1-year retention across Small, Medium, Large, and Monorepo codebases</span>
-        </summary>
-        <div class="drill-body" id="drill-retention-body"></div>
-      </details>
+    <section class="chapter-index" aria-label="Story chapters">
+      <a href="#/survival" class="chapter-row" data-nav><span class="chapter-num">Α</span><span>Survival by file type, era &amp; language</span><span class="chapter-arrow">→</span></a>
+      <a href="#/ecosystems" class="chapter-row" data-nav><span class="chapter-num">Β</span><span>How ecosystems &amp; packages shift</span><span class="chapter-arrow">→</span></a>
+      <a href="#/ai" class="chapter-row" data-nav><span class="chapter-num">Γ</span><span>Bots &amp; AI coding agents</span><span class="chapter-arrow">→</span></a>
+      <a href="#/retention" class="chapter-row" data-nav><span class="chapter-num">Δ</span><span>Does repository size change survival?</span><span class="chapter-arrow">→</span></a>
     </section>
+    ${renderChapterFooter({ href: "#/explore", label: "Browse all ships" }, { href: "#/survival", label: "Begin Chapter I: Survival" })}
   `;
 
-  // Render focal Paradox in Planks visual
   const curve = (overall.curve || []).filter((d) => d.age_months <= 120);
   const paradoxStage = root.querySelector("#paradox-bar");
   const horizonGroup = root.querySelector("#paradox-horizon-toggle");
@@ -194,7 +236,6 @@ export function renderGlobalObservatory(root, indexData, telemetryData) {
     return bestIdx;
   };
 
-
   const initIdx = findNearestIdx(12);
   initGooeyNav(horizonGroup, {
     initialActiveIndex: 1,
@@ -207,17 +248,177 @@ export function renderGlobalObservatory(root, indexData, telemetryData) {
 
   if (curve[initIdx]) updateTriremeSplit(paradoxStage, curve[initIdx]);
 
-  // Lazy-render each drilldown only when opened, with WAI-ARIA Accordion choreography
-  const drillMap = {
-    "drill-survival": (body) => renderSurvivalTab(body, indexData),
-    "drill-ecosystems": (body) => renderEcosystemsTab(body, telemetryData),
-    "drill-ai": (body) => renderAiTab(body, telemetryData),
-    "drill-retention": (body) => renderRetentionTab(body, telemetryData),
+  applyBlurText(root.querySelector("h1"));
+  if (overall.survival_12m != null) {
+    animateCountUp(root.querySelector(".paradox-figure-lead .paradox-val"), overall.survival_12m * 100, { decimals: 1, suffix: "%" });
+  }
+  if (overall.half_life_months != null) {
+    animateCountUp(root.querySelectorAll(".paradox-figure .paradox-val")[1], overall.half_life_months, { decimals: 1, suffix: " mo" });
+  }
+  staggerReveal(root, ".chapter-row");
+  attachSpotlight(root, ".chapter-row");
+  attachMagnet(root);
+}
+
+/**
+ * Single long-scroll stitched observatory: Paradox + Chapters I–IV in sequence
+ * with GSAP ScrollTrigger AnimatedContent reveals.
+ */
+export function renderStitchedObservatory(root, indexData, telemetryData) {
+  const overall = indexData.macro_entropy?.overall_source || {};
+  const surv12 = overall.survival_12m != null ? (overall.survival_12m * 100).toFixed(1) : "--";
+  const halfLife = overall.half_life_months != null ? overall.half_life_months.toFixed(1) : "--";
+
+  const botAvg = telemetryData.bot_share_avg || {};
+  const surge = telemetryData.ai_telemetry?.monthly_surge || [];
+  const peakSurge = surge.reduce(
+    (best, d) => (d.coauthor_pct > (best?.coauthor_pct ?? -1) ? d : best),
+    null
+  );
+  const bloat = telemetryData.dependency_bloat || [];
+  const latestBloat = bloat[bloat.length - 1] || {};
+  const rawTotal = indexData.corpus_summary?.total_repos;
+  const totalLabel = rawTotal ? `${Number(rawTotal).toLocaleString()} ` : "";
+
+  root.innerHTML = `
+    <section id="sec-paradox" class="stitched-section stitched-section--first" aria-label="The Paradox">
+      <header class="obs-header">
+        <div class="greek-epigraph">Πλοῖον Θησέως · Plutarch, Life of Theseus</div>
+        <h1>If every line of code is replaced, is it still the same ship?</h1>
+        <p>Plutarch asked if a ship with every plank replaced is still the same ship. We tracked ${totalLabel}open-source codebases month by month to see how long original lines last.</p>
+      </header>
+
+      <section class="paradox-stage" aria-label="Original timber vs replaced planks">
+        <div class="paradox-stage-head">
+          <div>
+            <h2 class="obs-card-title">The paradox in planks</h2>
+            <p class="obs-card-sub">Share of original source lines still standing vs. replaced over time</p>
+          </div>
+          <div class="horizon-tabs" id="paradox-horizon-toggle" role="group" aria-label="Time horizon">
+            <button type="button" class="horizon-btn" data-months="6">6 months</button>
+            <button type="button" class="horizon-btn active" data-months="12">1 year</button>
+            <button type="button" class="horizon-btn" data-months="24">2 years</button>
+            <button type="button" class="horizon-btn" data-months="60">5 years</button>
+            <button type="button" class="horizon-btn" data-months="120">10 years</button>
+          </div>
+        </div>
+
+        <div id="paradox-bar" class="paradox-ship-stage">
+          <div class="trireme-layers">
+            <img src="assets/theseus_trireme.jpg" alt="Classical Greek trireme engraving showing original vs replaced planks" class="trireme-engraving trireme-replaced" width="1408" height="768" />
+            <img src="assets/theseus_trireme.jpg" alt="" aria-hidden="true" class="trireme-engraving trireme-original" id="trireme-original-layer" width="1408" height="768" />
+            <div class="trireme-plumb" id="trireme-plumb" aria-hidden="true"></div>
+          </div>
+          <div class="trireme-readout">
+            <span id="trireme-orig-label" class="trireme-orig-label">Original timber: --</span>
+            <span id="trireme-repl-label" class="trireme-repl-label">Replaced planks: --</span>
+          </div>
+        </div>
+
+        <div class="paradox-figures">
+          <div class="paradox-figure paradox-figure-lead">
+            <span class="paradox-q">Code still here after 1 year</span>
+            <span class="paradox-val accent">${surv12}%</span>
+            <span class="paradox-note">Median surviving share across cohorts</span>
+          </div>
+          <div class="paradox-figure">
+            <span class="paradox-q">Time until half the ship is replaced</span>
+            <span class="paradox-val">${halfLife} mo</span>
+            <span class="paradox-note">Median cohort half-life across source files</span>
+          </div>
+          <div class="paradox-figure">
+            <span class="paradox-q">Planks replaced by bots &amp; AI</span>
+            <span class="paradox-val">${botAvg.curr_avg != null ? botAvg.curr_avg.toFixed(1) : "--"}% · ${peakSurge ? peakSurge.coauthor_pct.toFixed(1) : "--"}%</span>
+            <span class="paradox-note">Bot share (${telemetryData.window?.curr_label || "2026"}) &amp; peak AI co-author (${peakSurge ? peakSurge.month : "--"}) · ${latestBloat.median_pkgs ?? "--"} median deps</span>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section id="sec-survival" class="stitched-section" aria-label="Chapter I · Survival">
+      <header class="obs-header">
+        <div class="greek-epigraph"><span class="chapter-num">Α</span>Chapter I · Survival</div>
+        <h2>Which parts of a codebase survive longest?</h2>
+        <p>Compare file categories, Pre-LLM vs. AI-era cohorts, and top programming languages over 120 months.</p>
+      </header>
+      <div id="stage-survival"></div>
+    </section>
+
+    <section id="sec-ecosystems" class="stitched-section" aria-label="Chapter II · Ecosystems">
+      <header class="obs-header">
+        <div class="greek-epigraph"><span class="chapter-num">Β</span>Chapter II · Ecosystems</div>
+        <h2>How ecosystems and dependencies shift</h2>
+        <p>Language share gains and losses, direct dependency growth, and head-to-head tooling migrations.</p>
+      </header>
+      <div id="stage-ecosystems"></div>
+    </section>
+
+    <section id="sec-ai" class="stitched-section" aria-label="Chapter III · Bots & AI">
+      <header class="obs-header">
+        <div class="greek-epigraph"><span class="chapter-num">Γ</span>Chapter III · Bots &amp; AI</div>
+        <h2>Bots and AI coding agents in git history</h2>
+        <p>Explicit AI co-authoring, autonomous bot share, agent distribution, and commit hygiene across tiers.</p>
+      </header>
+      <div id="stage-ai"></div>
+    </section>
+
+    <section id="sec-retention" class="stitched-section" aria-label="Chapter IV · Codebase Size">
+      <header class="obs-header">
+        <div class="greek-epigraph"><span class="chapter-num">Δ</span>Chapter IV · Codebase Size</div>
+        <h2>Does repository size change survival?</h2>
+        <p>1-year source code retention across Small, Medium, Large, and Monorepo codebases.</p>
+      </header>
+      <div id="stage-retention"></div>
+    </section>
+  `;
+
+  const curve = (overall.curve || []).filter((d) => d.age_months <= 120);
+  const paradoxStage = root.querySelector("#paradox-bar");
+  const horizonGroup = root.querySelector("#paradox-horizon-toggle");
+  const findNearestIdx = (months) => {
+    let bestIdx = 0;
+    let bestDiff = Infinity;
+    curve.forEach((d, i) => {
+      const diff = Math.abs(d.age_months - months);
+      if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
+    });
+    return bestIdx;
   };
-  initAccordionGroup(root, ".obs-drilldown", {
-    multiple: true,
-    onFirstOpen: (body, el) => drillMap[el.id]?.(body),
+  const initIdx = findNearestIdx(12);
+  initGooeyNav(horizonGroup, {
+    initialActiveIndex: 1,
+    onChange: (_idx, btn) => {
+      const months = parseInt(btn.dataset.months, 10);
+      const idx = findNearestIdx(months);
+      if (curve[idx]) updateTriremeSplit(paradoxStage, curve[idx]);
+    },
   });
+  if (curve[initIdx]) updateTriremeSplit(paradoxStage, curve[initIdx]);
+
+  applyBlurText(root.querySelector("#sec-paradox h1"));
+  if (overall.survival_12m != null) {
+    animateCountUp(root.querySelector(".paradox-figure-lead .paradox-val"), overall.survival_12m * 100, { decimals: 1, suffix: "%" });
+  }
+  if (overall.half_life_months != null) {
+    animateCountUp(root.querySelectorAll(".paradox-figure .paradox-val")[1], overall.half_life_months, { decimals: 1, suffix: " mo" });
+  }
+
+  renderSurvivalTab(root.querySelector("#stage-survival"), indexData);
+  renderEcosystemsTab(root.querySelector("#stage-ecosystems"), telemetryData);
+  renderAiTab(root.querySelector("#stage-ai"), telemetryData);
+  renderRetentionTab(root.querySelector("#stage-retention"), telemetryData);
+
+  ["#sec-survival", "#sec-ecosystems", "#sec-ai", "#sec-retention"].forEach((sel) => {
+    animateContent(root.querySelector(sel), {
+      distance: 48,
+      duration: 0.75,
+      ease: "power3.out",
+      threshold: 0.08,
+    });
+  });
+
+  attachSpotlight(root);
+  attachMagnet(root);
 }
 
 /* ---------------- FOCAL VISUAL: SHIP ENGRAVING AS LIVE PLANK SPLIT ---------------- */

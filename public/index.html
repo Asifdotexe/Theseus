@@ -2,6 +2,7 @@
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
+        <base href="/" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <title>Ship of Theseus | Code Visualizer</title>
         <meta name="description" content="Ship of Theseus is an interactive code visualizer that tracks how much of a codebase's original code survives over time. Built by Asif Sayyed." />
@@ -127,7 +128,12 @@
             rel="stylesheet"
         />
         <link rel="stylesheet" href="style.css" />
+        <link rel="stylesheet" href="dock.css" />
+        <link rel="stylesheet" href="reactbits.css" />
+        <link rel="stylesheet" href="branched-menu.css" />
         <script src="vendor/d3.v7.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
     </head>
 
     <body>
@@ -139,30 +145,19 @@
             </div>
         </noscript>
 
-        <!-- Persistent Top Observatory Bar -->
-        <nav class="observatory-bar" aria-label="Observatory Navigation">
+        <!-- Quiet Editorial Masthead -->
+        <header class="obs-masthead">
             <div class="obs-bar-inner">
-                <a href="#global" class="obs-brand">
+                <a href="#/global" class="obs-brand" data-nav>
                     <svg class="obs-emblem" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="M3 16c4 3 14 3 18 0l-2 4H5l-2-4Z" stroke="currentColor" stroke-width="1.5"/>
                         <path d="M12 4v12M12 4l6 8h-6" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
                     </svg>
                     <span class="obs-title">Ship of Theseus</span>
                 </a>
-
-                <div class="obs-nav-pills" role="tablist" aria-label="Observatory Navigation">
-                    <a href="#global" class="obs-pill active" data-route="global" role="tab" aria-selected="true">The Paradox</a>
-                    <a href="#explore" class="obs-pill" data-route="explore" role="tab" aria-selected="false">Browse Ships</a>
-                    <a href="#repo" class="obs-pill" data-route="repo" role="tab" aria-selected="false">Inspect a Ship</a>
-                    <a href="#methodology" class="obs-pill" data-route="methodology" role="tab" aria-selected="false">What We Proved</a>
-                </div>
-
-                <button type="button" id="cmdk-trigger" class="cmdk-trigger" aria-label="Quick jump to repository (Ctrl+K or Cmd+K)">
-                    <span class="cmdk-label">Jump to repo</span>
-                    <kbd class="cmdk-kbd" id="cmdk-kbd-hint">Ctrl K</kbd>
-                </button>
+                <span id="obs-chapter-crumb" class="obs-chapter-crumb">The Paradox</span>
             </div>
-        </nav>
+        </header>
 
         <!-- Cmd/Ctrl+K Quick Repo Jump Modal -->
         <div id="repo-jump-modal" class="cmdk-modal hidden" role="dialog" aria-modal="true" aria-labelledby="cmdk-input-label">
@@ -177,7 +172,12 @@
             </div>
         </div>
 
-        <main class="container">
+        <div class="theseus-shell">
+            <aside class="theseus-rail" aria-label="Section index">
+                <div id="line-sidebar-root"></div>
+                <div id="rail-cta-slot"></div>
+            </aside>
+            <main class="container">
             <!-- SCREEN 1: GLOBAL OBSERVATORY (#global) -->
             <section id="screen-global" class="observatory-screen" aria-label="Global Index">
                 <div id="global-root">
@@ -186,14 +186,14 @@
             </section>
 
             <!-- SCREEN 2: CORPUS EXPLORER (#explore) -->
-            <section id="screen-explore" class="observatory-screen hidden" aria-label="Corpus Explorer">
+            <section id="screen-explore" class="observatory-screen" aria-label="Corpus Explorer">
                 <div id="explore-root">
                     <div class="obs-loading">Loading repository corpus…</div>
                 </div>
             </section>
 
             <!-- SCREEN 3: PER-REPO OBSERVATORY (#repo/<slug>) -->
-            <section id="screen-repo" class="observatory-screen hidden" aria-label="Repo Observatory">
+            <section id="screen-repo" class="observatory-screen" aria-label="Repo Observatory">
             <header class="hero">
                 <h1 class="title" id="repo-title">The Ship of Theseus</h1>
                 <p class="subtitle" id="repo-subtitle">
@@ -480,7 +480,7 @@
             </section><!-- /#screen-repo -->
 
             <!-- SCREEN 4: HYPOTHESES & METHODOLOGY (#methodology) -->
-            <section id="screen-methodology" class="observatory-screen hidden" aria-label="Hypotheses and Methodology">
+            <section id="screen-methodology" class="observatory-screen" aria-label="Hypotheses and Methodology">
                 <div id="methodology-root">
                     <div class="obs-loading">Loading statistical hypotheses…</div>
                 </div>
@@ -493,7 +493,11 @@
                     &copy; 2026 Asif Sayyed · Ship of Theseus
                 </p>
             </footer>
-        </main>
+            </main>
+        </div><!-- /.theseus-shell -->
+
+        <!-- Floating React Bits Dock -->
+        <div id="theseus-dock-root"></div>
 
         <script type="module" src="app.js"></script>
     </body>
