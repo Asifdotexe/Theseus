@@ -35,6 +35,8 @@ jobs:
             SRC_DIR="warehouse_tmp/observatory"
           elif [ -d "warehouse_tmp/data/observatory" ]; then
             SRC_DIR="warehouse_tmp/data/observatory"
+          elif [ -d "warehouse_tmp/observatory_export" ]; then
+            SRC_DIR="warehouse_tmp/observatory_export"
           else
             echo "::error::No observatory directory found in theseus-warehouse"
             exit 1
