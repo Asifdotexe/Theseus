@@ -371,7 +371,9 @@ function buildScatterMapOnce(container, allRepos, onSelectRepo) {
 
   g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5, "~s"));
   g.append("g").call(d3.axisLeft(y).ticks(5));
-  g.selectAll(".tick text, .domain, .tick line").attr("fill", THEME.mist).attr("stroke", "rgba(16, 27, 38, 0.15)");
+  g.selectAll(".domain").attr("fill", "none").attr("stroke", "rgba(16, 27, 38, 0.2)").attr("stroke-width", 1);
+  g.selectAll(".tick line").attr("stroke", "rgba(16, 27, 38, 0.15)");
+  g.selectAll(".tick text").attr("fill", THEME.mist).attr("stroke", "none").style("font-family", "var(--font-mono)").style("font-size", "12px");
 
   g.append("text")
     .attr("x", iw / 2)

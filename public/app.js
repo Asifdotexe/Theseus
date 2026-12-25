@@ -13,6 +13,7 @@ import { ChartRenderer } from "./chart.js";
 import { formatEraLabel } from "./theme.js";
 import { mountDock } from "./dock.js";
 import { mountBranchedMenu } from "./branched-menu.js";
+import { mountSwipeToast } from "./swipe-toast.js";
 import { animateContent, attachSpotlight } from "./reactbits.js";
 import { renderCorpusExplorer } from "./explore.js";
 import { renderStitchedObservatory } from "./global.js";
@@ -141,6 +142,8 @@ class TheseusObservatory {
   }
 
   async init() {
+    this.setupMobileNotice();
+    this.setupGithubStars();
     this.setupModeToggle();
     this.setupScaleToggle();
     this.setupDock();
@@ -211,6 +214,76 @@ class TheseusObservatory {
     } else {
       this.handleRoute();
     }
+  }
+
+  setupMobileNotice() {
+    const toastRoot = document.getElementById("mobile-toast-root");
+    if (!toastRoot) return;
+    const KEY = "theseus_mobile_toast_v1";
+    try {
+      if (window.sessionStorage?.getItem(KEY) === "1") return;
+    } catch (_) {}
+
+    const saveDismiss = () => {
+      try {
+        window.sessionStorage?.setItem(KEY, "1");
+      } catch (_) {}
+    };
+
+    const mql = window.matchMedia?.("(max-width: 1199px)");
+    const showIfCompact = () => {
+      if (mql && !mql.matches) return;
+      try {
+        if (window.sessionStorage?.getItem(KEY) === "1") return;
+      } catch (_) {}
+      if (toastRoot.childElementCount) return;
+      mountSwipeToast(toastRoot, {
+        title: "Best viewed on desktop",
+        description: "Charts and the timeline index have more room on a larger screen.",
+        actionLabel: "Got it",
+        duration: 0,
+        placement: "above-dock",
+        mobileOnly: true,
+        icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>`,
+        onClose: saveDismiss,
+      });
+    };
+
+    showIfCompact();
+    mql?.addEventListener("change", showIfCompact);
+  }
+
+  async setupGithubStars() {
+    const countEl = document.getElementById("gh-star-count");
+    const btnEl = document.getElementById("gh-star-btn");
+    if (!countEl || !btnEl) return;
+    const CACHE_KEY = "theseus_gh_stars_v1";
+    const applyStars = (stars) => {
+      if (typeof stars !== "number" || !Number.isFinite(stars)) return;
+      countEl.textContent = stars.toLocaleString();
+      countEl.classList.remove("hidden");
+      btnEl.setAttribute("aria-label", `Star Asifdotexe/Theseus on GitHub (${stars.toLocaleString()} stars)`);
+    };
+    try {
+      const cached = JSON.parse(window.sessionStorage?.getItem(CACHE_KEY) || "null");
+      if (cached && Date.now() - cached.ts < 1800000) {
+        applyStars(cached.stars);
+        return;
+      }
+    } catch (_) {}
+    try {
+      const res = await fetch("https://api.github.com/repos/Asifdotexe/Theseus", {
+        headers: { Accept: "application/vnd.github+json" },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (typeof data.stargazers_count === "number") {
+        applyStars(data.stargazers_count);
+        try {
+          window.sessionStorage?.setItem(CACHE_KEY, JSON.stringify({ stars: data.stargazers_count, ts: Date.now() }));
+        } catch (_) {}
+      }
+    } catch (_) {}
   }
 
   setupDock() {
@@ -470,7 +543,6 @@ class TheseusObservatory {
 
   setupScrollSpy() {
     if (!this.branchTargets?.length || !("IntersectionObserver" in window)) return;
-    const crumb = document.getElementById("obs-chapter-crumb");
 
     // Observe granular chart targets first, plus section headers as fallback
     const uniqueIds = Array.from(new Set(this.branchTargets.map((t) => t.targetId)));
@@ -489,7 +561,6 @@ class TheseusObservatory {
         if (!meta) return;
         this.lineSidebar?.setActive(meta.value, { autoExpand: true, accordion: true });
         this.dock?.setActiveRoute(meta.dockRoute);
-        if (crumb) crumb.textContent = meta.crumb;
       },
       { rootMargin: "-18% 0px -58% 0px", threshold: 0 }
     );
@@ -519,8 +590,6 @@ class TheseusObservatory {
     if (meta) {
       this.lineSidebar?.setActive(meta.value, { autoExpand: true, accordion: true });
       this.dock?.setActiveRoute(meta.dockRoute);
-      const crumb = document.getElementById("obs-chapter-crumb");
-      if (crumb) crumb.textContent = meta.crumb;
     }
 
     if (screen === "repo" && slug) {
@@ -613,7 +682,7 @@ class TheseusObservatory {
       this.modeRubber?.sync(false);
       this.scaleRubber?.sync(false);
       updateInsights(this.points, this.years);
-      attachSpotlight(document.getElementById("screen-repo"), ".insight-card");
+      attachSpotlight(document.getElementById("screen-repo"), ".obs-card");
       renderFossils(this.fossils, data.repo_id, data.fossilsList);
       renderDependencies(data.top_dependencies, data.ai_summary);
     } catch (err) {

@@ -43,6 +43,53 @@ function makeSvg(container, width, height) {
     .attr("preserveAspectRatio", "xMidYMid meet");
 }
 
+function preventAxisCollisions(g, minGap = 10) {
+  const ticks = g.selectAll(".tick").nodes();
+  if (ticks.length < 2) return;
+
+  const parsed = ticks.map((node) => {
+    const tf = node.getAttribute("transform") || "";
+    const m = /translate\(\s*([-\d.]+)(?:[,\s]+([-\d.]+))?\s*\)/.exec(tf);
+    const x = m ? parseFloat(m[1]) : 0;
+    const y = m && m[2] != null ? parseFloat(m[2]) : 0;
+    const textEl = node.querySelector("text");
+    const len = textEl ? (textEl.textContent || "").length : 0;
+    let w = len * 8;
+    try {
+      if (textEl && textEl.getComputedTextLength) w = Math.max(w, textEl.getComputedTextLength());
+    } catch (_) {}
+    return { node, x, y, w };
+  });
+
+  const isHorizontal = parsed.every((p) => Math.abs(p.y - parsed[0].y) < 1);
+  if (isHorizontal) {
+    parsed.sort((a, b) => a.x - b.x);
+    let lastRight = -Infinity;
+    parsed.forEach((p) => {
+      const left = p.x - p.w / 2;
+      if (left < lastRight + minGap) {
+        p.node.style.display = "none";
+      } else {
+        p.node.style.display = "";
+        lastRight = p.x + p.w / 2;
+      }
+    });
+  } else {
+    parsed.sort((a, b) => a.y - b.y);
+    let lastBottom = -Infinity;
+    const h = 14;
+    parsed.forEach((p) => {
+      const top = p.y - h / 2;
+      if (top < lastBottom + 4) {
+        p.node.style.display = "none";
+      } else {
+        p.node.style.display = "";
+        lastBottom = p.y + h / 2;
+      }
+    });
+  }
+}
+
 function styleAxis(g, { hideDomain = false } = {}) {
   g.selectAll("text")
     .attr("fill", COLORS.mist)
@@ -52,6 +99,7 @@ function styleAxis(g, { hideDomain = false } = {}) {
   const dom = g.selectAll("path.domain");
   if (hideDomain) dom.remove();
   else dom.attr("stroke", COLORS.axisLine);
+  preventAxisCollisions(g);
 }
 
 function addGrid(g, scale, span, { axis = "y", ticks = 5 } = {}) {
@@ -453,20 +501,22 @@ function updateTriremeSplit(container, pt) {
 /* ---------------- DRILLDOWN 1: SURVIVAL CURVES ---------------- */
 function renderSurvivalTab(container, indexData) {
   container.innerHTML = `
-    <div class="obs-card-head">
-      <div>
-        <h3 class="obs-card-title" id="survival-story-title">Tests outlast production source, but by how much?</h3>
-        <p class="obs-card-sub" id="survival-story-sub">Which file category survives longest? Share of lines still standing over 120 months.</p>
+    <div class="obs-card">
+      <div class="obs-card-head">
+        <div>
+          <h3 class="obs-card-title" id="survival-story-title">Tests outlast production source, but by how much?</h3>
+          <p class="obs-card-sub" id="survival-story-sub">Which file category survives longest? Share of lines still standing over 120 months.</p>
+        </div>
+        <div class="obs-pill-group" id="survival-group-toggle">
+          <button class="obs-mini-btn active" data-group="category">File type</button>
+          <button class="obs-mini-btn" data-group="era">Pre-LLM vs AI</button>
+          <button class="obs-mini-btn" data-group="language">Top languages</button>
+          <button class="obs-mini-btn" data-group="bulk">Bulk filter</button>
+        </div>
       </div>
-      <div class="obs-pill-group" id="survival-group-toggle">
-        <button class="obs-mini-btn active" data-group="category">File type</button>
-        <button class="obs-mini-btn" data-group="era">Pre-LLM vs AI</button>
-        <button class="obs-mini-btn" data-group="language">Top languages</button>
-        <button class="obs-mini-btn" data-group="bulk">Bulk filter</button>
-      </div>
+      <div id="survival-legend" class="obs-chart-legend"></div>
+      <div id="survival-chart"></div>
     </div>
-    <div id="survival-legend" class="obs-chart-legend"></div>
-    <div id="survival-chart"></div>
   `;
 
   let group = "category";
@@ -533,8 +583,7 @@ function renderSurvivalTab(container, indexData) {
         dynamicYLim: group === "era",
         cutoffLabel: group === "era" ? "AI-Era (2023–2026)" : null,
         focusLabel: group === "category" ? "Source" : null,
-        endLabels: true,
-        endFormat: (v) => `${Math.round(v * 100)}%`,
+        endLabels: false,
         tooltipHtml: (pt, s) =>
           `<strong>${s.label}</strong><br>Age: ${pt.age_months}m<br>Mean survival: ${(pt.survival * 100).toFixed(1)}%<br>Median survival: ${((pt.median_survival ?? 0) * 100).toFixed(1)}%<br>Cohorts: ${(pt.n_cohorts ?? 0).toLocaleString()}`,
       }
@@ -900,7 +949,7 @@ function renderEcosystemsTab(container, telemetry) {
       yLabel: "Direct dependencies",
       yDomain: [0, (window.d3.max(bloat, (d) => d.mean_pkgs) || 100) * 1.15],
       areaFill: true,
-      endLabels: true,
+      endLabels: false,
       tooltipHtml: (pt, s) => `<strong>${s.label} (${pt.snap_year})</strong><br>Median: ${pt.median_pkgs} pkgs<br>Mean: ${pt.mean_pkgs} pkgs`,
     }
   );
@@ -981,7 +1030,7 @@ function drawMigrationPanels(container, rows, panels) {
   const years = rows.map((r) => r.snap_year);
   const xMin = Math.min(...years);
   const xMax = Math.max(...years);
-  const tickYears = years.filter((yr) => yr % 4 === 0 || yr === xMax);
+  const tickYears = years.filter((yr) => yr === xMin || yr === xMax || (yr % 4 === 0 && xMax - yr >= 4));
 
   validPanels.forEach((panel) => {
     const cell = document.createElement("div");
@@ -991,7 +1040,7 @@ function drawMigrationPanels(container, rows, panels) {
 
     const W = 400;
     const H = 195;
-    const m = { top: 14, right: 112, bottom: 26, left: 36 };
+    const m = { top: 14, right: 112, bottom: 26, left: 58 };
     const iw = W - m.left - m.right;
     const ih = H - m.top - m.bottom;
 
@@ -1006,6 +1055,15 @@ function drawMigrationPanels(container, rows, panels) {
     addGrid(g, y, iw, { axis: "y", ticks: 4 });
     g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).tickValues(tickYears).tickFormat(d3.format("d"))).call(styleAxis);
     g.append("g").call(d3.axisLeft(y).ticks(4)).call((ax) => styleAxis(ax, { hideDomain: true }));
+    g.append("text")
+      .attr("transform", "rotate(-90)")
+      .attr("x", -ih / 2)
+      .attr("y", -44)
+      .attr("text-anchor", "middle")
+      .attr("fill", COLORS.frost)
+      .style("font-family", "var(--font-mono)")
+      .style("font-size", "12px")
+      .text("Repos");
 
     const line = d3.line().x((d) => x(d.yr)).y((d) => y(d.val)).curve(d3.curveMonotoneX);
     const endpoints = [];
@@ -1056,8 +1114,8 @@ function drawLanguageShifts(container, calloutEl, shifts) {
   }
 
   const W = 840;
-  const H = 370;
-  const m = { top: 14, right: 28, bottom: 20, left: 112 };
+  const H = 390;
+  const m = { top: 14, right: 28, bottom: 44, left: 112 };
   const iw = W - m.left - m.right;
   const ih = H - m.top - m.bottom;
 
@@ -1068,6 +1126,8 @@ function drawLanguageShifts(container, calloutEl, shifts) {
   const y = d3.scaleBand().domain(top.map((d) => d.language)).range([ih, 0]).padding(0.32);
 
   addGrid(g, x, ih, { axis: "x", ticks: 5 });
+  g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5).tickFormat((v) => `${v > 0 ? "+" : ""}${v} pp`)).call(styleAxis);
+  g.append("text").attr("x", iw / 2).attr("y", ih + 38).attr("text-anchor", "middle").attr("fill", COLORS.frost).style("font-family", "var(--font-mono)").style("font-size", "12px").text("Share change (percentage points)");
   g.append("g").call(d3.axisLeft(y)).call((ax) => styleAxis(ax, { hideDomain: true }));
   g.append("line").attr("x1", x(0)).attr("x2", x(0)).attr("y1", 0).attr("y2", ih).attr("stroke", COLORS.frost).attr("stroke-width", 1);
 
@@ -1164,7 +1224,7 @@ function renderAiTab(container, telemetry) {
       </div>` : ""}
     </div>
 
-    <div class="obs-ledger">
+    <div class="obs-card">
       <h3 class="obs-card-title">High-AI months burst nearly 2x as often and use 2x more conventional commits</h3>
       <p class="obs-card-sub">Commit hygiene comparison across Zero-AI (0%), Low-AI (&lt;10%), and High-AI (&ge;10%) repo-months</p>
       <div class="obs-chart-legend" style="margin-top:8px">
@@ -1183,7 +1243,7 @@ function renderAiTab(container, telemetry) {
       { label: telemetry.window?.prev_label || "2025", color: COLORS.frost, data: botRows.map((d) => ({ x: d.idx, y: d.prev_pct, ...d })) },
       { label: telemetry.window?.curr_label || "2026", color: COLORS.seafoam, data: botRows.map((d) => ({ x: d.idx, y: d.curr_pct, ...d })) },
     ],
-    { xKey: "x", yKey: "y", xLabel: "Month index (Dec → Nov)", yLabel: "Bot commit share (%)", yFormat: (v) => `${v}%`, areaFill: true, endLabels: true, endFormat: (v) => `${v}%`, tooltipHtml: (pt, s) => `<strong>${s.label} · ${pt.month}</strong><br>Bot share: ${pt.y}%` }
+    { xKey: "x", yKey: "y", xLabel: "Month index (Dec → Nov)", yLabel: "Bot commit share (%)", yFormat: (v) => `${v}%`, areaFill: true, endLabels: false, tooltipHtml: (pt, s) => `<strong>${s.label} · ${pt.month}</strong><br>Bot share: ${pt.y}%` }
   );
 
   drawMultiLineChart(
@@ -1199,11 +1259,7 @@ function renderAiTab(container, telemetry) {
       yLabel: "AI commit share (%)",
       yFormat: (v) => `${v}%`,
       areaFill: true,
-      endLabels: true,
-      endFormat: (v) => `${v}%`,
-      peakAnnotation: peakRow
-        ? { x: peakRow.idx, y: peakRow.coauthor_pct, text: `Peak: ${peakRow.total_pct.toFixed(1)}% (${peakRow.month})` }
-        : null,
+      endLabels: false,
       tooltipHtml: (pt, s) => `<strong>${s.label} (${pt.month})</strong><br>Share: ${pt.y}%`,
     }
   );
@@ -1220,8 +1276,8 @@ function drawHorizontalBars(container, agents) {
   const d3 = window.d3;
   const rows = [...agents].sort((a, b) => a.share_pct - b.share_pct);
   const W = 840;
-  const H = 290;
-  const m = { top: 12, right: 64, bottom: 18, left: 124 };
+  const H = 310;
+  const m = { top: 12, right: 64, bottom: 44, left: 124 };
   const iw = W - m.left - m.right;
   const ih = H - m.top - m.bottom;
 
@@ -1232,6 +1288,8 @@ function drawHorizontalBars(container, agents) {
   const barColor = (i) => (i === rows.length - 1 ? COLORS.nebula : i === rows.length - 2 ? COLORS.seafoam : COLORS.mutedBar);
 
   addGrid(g, x, ih, { axis: "x", ticks: 4 });
+  g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5).tickFormat((v) => `${v}%`)).call(styleAxis);
+  g.append("text").attr("x", iw / 2).attr("y", ih + 38).attr("text-anchor", "middle").attr("fill", COLORS.frost).style("font-family", "var(--font-mono)").style("font-size", "12px").text("Share of explicit AI commits (%)");
   g.append("g").call(d3.axisLeft(y)).call((ax) => styleAxis(ax, { hideDomain: true }));
 
   g.selectAll("rect")
@@ -1264,8 +1322,8 @@ function drawHorizontalBars(container, agents) {
 function drawDumbbell(container, rows) {
   const d3 = window.d3;
   const W = 840;
-  const H = 310;
-  const m = { top: 14, right: 48, bottom: 34, left: 112 };
+  const H = 330;
+  const m = { top: 14, right: 48, bottom: 48, left: 132 };
   const iw = W - m.left - m.right;
   const ih = H - m.top - m.bottom;
 
@@ -1277,7 +1335,9 @@ function drawDumbbell(container, rows) {
 
   addGrid(g, x, ih, { axis: "x", ticks: 5 });
   g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5).tickFormat((v) => `${v}%`)).call((ax) => styleAxis(ax, { hideDomain: true }));
+  g.append("text").attr("x", iw / 2).attr("y", ih + 38).attr("text-anchor", "middle").attr("fill", COLORS.frost).style("font-family", "var(--font-mono)").style("font-size", "12px").text("AI-attributed commit share (%)");
   g.append("g").call(d3.axisLeft(y)).call((ax) => styleAxis(ax, { hideDomain: true }));
+  g.append("text").attr("transform", "rotate(-90)").attr("x", -ih / 2).attr("y", -114).attr("text-anchor", "middle").attr("fill", COLORS.frost).style("font-family", "var(--font-mono)").style("font-size", "12px").text("Language");
 
   rows.forEach((d) => {
     const cy = y(d.language) + y.bandwidth() / 2;
@@ -1288,27 +1348,6 @@ function drawDumbbell(container, rows) {
     g.append("circle").attr("cx", x(d.ai_era_pct)).attr("cy", cy).attr("r", 5).attr("fill", COLORS.nebula)
       .on("mousemove", (e) => showTip(e, `<strong>${d.language}</strong><br>2023–2026: ${d.ai_era_pct}%`))
       .on("mouseleave", hideTip);
-    const leftVal = Math.min(d.pre_2018_pct, d.ai_era_pct);
-    const rightVal = Math.max(d.pre_2018_pct, d.ai_era_pct);
-    const preOnLeft = d.pre_2018_pct <= d.ai_era_pct;
-    g.append("text")
-      .attr("class", "swd-val-label")
-      .attr("x", x(leftVal) - 8)
-      .attr("y", cy + 3.5)
-      .attr("text-anchor", "end")
-      .attr("fill", preOnLeft ? COLORS.mist : COLORS.nebula)
-      .style("font-family", "var(--font-mono)")
-      .style("font-size", "13px")
-      .text(`${leftVal}%`);
-    g.append("text")
-      .attr("class", "swd-val-label")
-      .attr("x", x(rightVal) + 8)
-      .attr("y", cy + 3.5)
-      .attr("fill", preOnLeft ? COLORS.nebula : COLORS.mist)
-      .style("font-family", "var(--font-mono)")
-      .style("font-size", "13px")
-      .style("font-weight", "600")
-      .text(`${rightVal}%`);
   });
 }
 
@@ -1316,8 +1355,8 @@ function drawLanguageYearBars(container, rows) {
   const d3 = window.d3;
   const sorted = [...rows].sort((a, b) => a.ai_commits - b.ai_commits);
   const W = 840;
-  const H = Math.max(220, sorted.length * 42 + 40);
-  const m = { top: 12, right: 120, bottom: 18, left: 132 };
+  const H = Math.max(245, sorted.length * 42 + 64);
+  const m = { top: 12, right: 120, bottom: 44, left: 148 };
   const iw = W - m.left - m.right;
   const ih = H - m.top - m.bottom;
 
@@ -1328,7 +1367,10 @@ function drawLanguageYearBars(container, rows) {
   const y = d3.scaleBand().domain(sorted.map((d) => d.display_lang)).range([ih, 0]).padding(0.36);
 
   addGrid(g, x, ih, { axis: "x", ticks: 4 });
+  g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5).tickFormat(d3.format("~s"))).call((ax) => styleAxis(ax, { hideDomain: true }));
+  g.append("text").attr("x", iw / 2).attr("y", ih + 38).attr("text-anchor", "middle").attr("fill", COLORS.frost).style("font-family", "var(--font-mono)").style("font-size", "12px").text("Total AI-attributed commits");
   g.append("g").call(d3.axisLeft(y)).call((ax) => styleAxis(ax, { hideDomain: true }));
+  g.append("text").attr("transform", "rotate(-90)").attr("x", -ih / 2).attr("y", -128).attr("text-anchor", "middle").attr("fill", COLORS.frost).style("font-family", "var(--font-mono)").style("font-size", "12px").text("Language");
 
   g.selectAll("rect")
     .data(sorted)
@@ -1375,8 +1417,8 @@ function drawHygieneDotPlot(container, rows) {
   const maxX = Math.max(10, d3.max(allVals) || 10);
 
   const W = 840;
-  const H = 260;
-  const m = { top: 18, right: 32, bottom: 34, left: 175 };
+  const H = 280;
+  const m = { top: 18, right: 32, bottom: 48, left: 224 };
   const iw = W - m.left - m.right;
   const ih = H - m.top - m.bottom;
 
@@ -1387,12 +1429,13 @@ function drawHygieneDotPlot(container, rows) {
 
   addGrid(g, x, ih, { axis: "x", ticks: 6 });
   g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(6).tickFormat((v) => `${v}%`)).call(styleAxis);
+  g.append("text").attr("x", iw / 2).attr("y", ih + 38).attr("text-anchor", "middle").attr("fill", COLORS.frost).style("font-family", "var(--font-mono)").style("font-size", "12px").text("Share of commits (%)");
   g.append("g").call(d3.axisLeft(y)).call((ax) => styleAxis(ax, { hideDomain: true }));
+  g.append("text").attr("transform", "rotate(-90)").attr("x", -ih / 2).attr("y", -206).attr("text-anchor", "middle").attr("fill", COLORS.frost).style("font-family", "var(--font-mono)").style("font-size", "12px").text("Hygiene metric");
 
   metricsSpec.forEach((spec) => {
     const cy = y(spec.label) + y.bandwidth() / 2;
     const vals = tiers.map((t) => byTier[t.name]?.[spec.key] ?? 0);
-    const tightCluster = Math.max(...vals) - Math.min(...vals) < 2.0;
 
     g.append("line")
       .attr("x1", x(Math.min(...vals)))
@@ -1412,23 +1455,6 @@ function drawHygieneDotPlot(container, rows) {
         .style("cursor", "crosshair")
         .on("mousemove", (e) => showTip(e, `<strong>${t.name}</strong><br>${spec.label}: ${val.toFixed(2)}%`))
         .on("mouseleave", hideTip);
-
-      const dy = idx !== 1 ? -10 : 16;
-      let dx = 0;
-      let anchor = "middle";
-      if (tightCluster) {
-        if (idx === 0) { dx = -8; anchor = "end"; }
-        else if (idx === 2) { dx = 8; anchor = "start"; }
-      }
-      g.append("text")
-        .attr("x", x(val) + dx)
-        .attr("y", cy + dy)
-        .attr("text-anchor", anchor)
-        .attr("fill", t.color)
-        .style("font-family", "var(--font-mono)")
-        .style("font-size", "13px")
-        .style("font-weight", "600")
-        .text(`${val.toFixed(1)}%`);
     });
   });
 }
@@ -1440,59 +1466,62 @@ function renderRetentionTab(container, telemetry) {
     <div class="obs-card">
       <h3 class="obs-card-title">1-year retention across repository size tiers</h3>
       <p class="obs-card-sub">Does codebase size change how long original code survives? (${telemetry.window?.prev_label || "2025"} vs. ${telemetry.window?.curr_label || "2026"})</p>
+      <div id="retention-legend" class="obs-chart-legend"></div>
       <div id="retention-slope-chart"></div>
     </div>
   `;
 
   const d3 = window.d3;
   const W = 760;
-  const H = 340;
-  const m = { top: 32, right: 195, bottom: 28, left: 195 };
+  const H = 310;
+  const m = { top: 32, right: 36, bottom: 42, left: 74 };
   const iw = W - m.left - m.right;
   const ih = H - m.top - m.bottom;
+
+  const tierColors = [COLORS.seafoam, COLORS.ember, COLORS.slate, COLORS.nebula];
+  const prevLbl = telemetry.window?.prev_label || "2025";
+  const currLbl = telemetry.window?.curr_label || "2026";
+  container.querySelector("#retention-legend").innerHTML = rows
+    .map((d, idx) => {
+      const color = tierColors[idx % tierColors.length];
+      return `<span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${color}"></span>${d.tier}</span>`;
+    })
+    .join("");
 
   const svg = makeSvg(container.querySelector("#retention-slope-chart"), W, H);
   const g = svg.append("g").attr("transform", `translate(${m.left},${m.top})`);
 
-  const y = d3.scaleLinear().domain([0, 108]).range([ih, 0]);
+  const allVals = rows.flatMap((d) => [d.prev_pct, d.curr_pct]).filter(Number.isFinite);
+  const minVal = d3.min(allVals) ?? 0;
+  const maxVal = d3.max(allVals) ?? 100;
+  const span = Math.max(2, maxVal - minVal);
+  const pad = Math.max(2, span * 0.28);
+  const y = d3.scaleLinear()
+    .domain([Math.max(0, Math.floor(minVal - pad)), Math.min(100, Math.ceil(maxVal + pad))])
+    .nice()
+    .range([ih, 0]);
 
   addGrid(g, y, iw, { axis: "y", ticks: 5 });
-  g.append("text").attr("x", 0).attr("y", -12).attr("fill", COLORS.mist).style("font-family", "var(--font-mono)").style("font-size", "13px").text(telemetry.window?.prev_label || "2025");
-  g.append("text").attr("x", iw).attr("y", -12).attr("text-anchor", "end").attr("fill", COLORS.nebula).style("font-family", "var(--font-mono)").style("font-size", "13px").text(telemetry.window?.curr_label || "2026");
-
-  const leftEndpoints = [];
-  const rightEndpoints = [];
+  g.append("g").call(d3.axisLeft(y).ticks(5).tickFormat((v) => `${v}%`)).call((ax) => styleAxis(ax, { hideDomain: true }));
+  g.append("text").attr("transform", "rotate(-90)").attr("x", -ih / 2).attr("y", -54).attr("text-anchor", "middle").attr("fill", COLORS.frost).style("font-family", "var(--font-mono)").style("font-size", "12px").text("1-year retention (%)");
+  g.append("text").attr("x", iw / 2).attr("y", ih + 30).attr("text-anchor", "middle").attr("fill", COLORS.frost).style("font-family", "var(--font-mono)").style("font-size", "12px").text("Comparison window");
+  g.append("text").attr("x", 0).attr("y", -12).attr("fill", COLORS.mist).style("font-family", "var(--font-mono)").style("font-size", "13px").text(prevLbl);
+  g.append("text").attr("x", iw).attr("y", -12).attr("text-anchor", "end").attr("fill", COLORS.nebula).style("font-family", "var(--font-mono)").style("font-size", "13px").text(currLbl);
 
   rows.forEach((d, idx) => {
-    const color = idx === 0 ? COLORS.seafoam : idx === rows.length - 1 ? COLORS.nebula : COLORS.ember;
-    g.append("line").attr("x1", 0).attr("x2", iw).attr("y1", y(d.prev_pct)).attr("y2", y(d.curr_pct)).attr("stroke", color).attr("stroke-width", 2.2);
-    g.append("circle").attr("cx", 0).attr("cy", y(d.prev_pct)).attr("r", 4.5).attr("fill", color);
-    g.append("circle").attr("cx", iw).attr("cy", y(d.curr_pct)).attr("r", 4.5).attr("fill", color);
-    leftEndpoints.push({ y: y(d.prev_pct), label: `${d.tier.split(" ")[0]} (${d.prev_pct.toFixed(1)}%)`, color });
-    rightEndpoints.push({ y: y(d.curr_pct), label: `${d.curr_pct.toFixed(1)}% · ${d.tier.split(" ")[0]} (n=${d.curr_repos})`, color });
-  });
-
-  placeDirectLabels(leftEndpoints, 6, ih - 6, 16).forEach((ep) => {
-    g.append("text")
-      .attr("x", -12)
-      .attr("y", ep.placedY + 4)
-      .attr("text-anchor", "end")
-      .attr("fill", ep.color)
-      .style("font-family", "var(--font-mono)")
-      .style("font-size", "13px")
-      .style("font-weight", "600")
-      .text(ep.label);
-  });
-
-  placeDirectLabels(rightEndpoints, 6, ih - 6, 16).forEach((ep) => {
-    g.append("text")
-      .attr("class", "swd-val-label")
-      .attr("x", iw + 12)
-      .attr("y", ep.placedY + 4)
-      .attr("fill", ep.color)
-      .style("font-family", "var(--font-mono)")
-      .style("font-size", "13px")
-      .style("font-weight", "600")
-      .text(ep.label);
+    const color = tierColors[idx % tierColors.length];
+    const tip = `<strong>${d.tier}</strong><br>${prevLbl}: ${d.prev_pct.toFixed(1)}%<br>${currLbl}: ${d.curr_pct.toFixed(1)}% (n=${d.curr_repos})`;
+    g.append("line")
+      .attr("x1", 0).attr("x2", iw).attr("y1", y(d.prev_pct)).attr("y2", y(d.curr_pct))
+      .attr("stroke", color).attr("stroke-width", 2.5)
+      .style("cursor", "pointer")
+      .on("mousemove", (e) => showTip(e, tip))
+      .on("mouseleave", hideTip);
+    g.append("circle").attr("cx", 0).attr("cy", y(d.prev_pct)).attr("r", 5).attr("fill", color)
+      .on("mousemove", (e) => showTip(e, tip))
+      .on("mouseleave", hideTip);
+    g.append("circle").attr("cx", iw).attr("cy", y(d.curr_pct)).attr("r", 5).attr("fill", color)
+      .on("mousemove", (e) => showTip(e, tip))
+      .on("mouseleave", hideTip);
   });
 }

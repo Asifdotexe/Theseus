@@ -177,23 +177,11 @@ function drawScorecard(container, hyps, hypAccordion) {
     .on("click", (_, d) => {
       hypAccordion?.openById(`hyp-drawer-${d.id}`);
       document.getElementById(`hyp-drawer-${d.id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    });
-
-  g.selectAll(".eff-label")
-    .data(hyps)
-    .enter()
-    .append("text")
-    .attr("class", "swd-val-label")
-    .attr("x", (d) => (d.effect_size >= 0 ? x(d.effect_size) + 8 : x(d.effect_size) - 8))
-    .attr("y", (d) => y(d.id) + y.bandwidth() / 2 + 4)
-    .attr("text-anchor", (d) => (d.effect_size >= 0 ? "start" : "end"))
-    .attr("fill", (d) => (d.verdict === "Supported" ? THEME.terracotta : THEME.mist))
-    .style("font-family", "var(--font-mono)")
-    .style("font-size", "13px")
-    .style("font-weight", (d) => (d.verdict === "Supported" ? "600" : "400"))
+    })
+    .append("title")
     .text((d) => {
       const sign = d.effect_size >= 0 ? "+" : "";
-      return `${sign}${d.effect_size.toFixed(3)} | ${d.verdict} (${fmtCompactP(d.p_adj)})`;
+      return `${d.id}: ${sign}${d.effect_size.toFixed(3)} | ${d.verdict} (${fmtCompactP(d.p_adj)})`;
     });
 
   g.append("text")
