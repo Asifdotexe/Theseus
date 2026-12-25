@@ -171,7 +171,7 @@
                 <div class="cmdk-search-row">
                     <label id="cmdk-input-label" for="cmdk-input" class="visually-hidden">Search repositories</label>
                     <input type="text" id="cmdk-input" class="cmdk-input" placeholder="Search repositories by owner, name, or language" autocomplete="off" />
-                    <button type="button" id="cmdk-close" class="cmdk-esc" aria-label="Close">ESC</button>
+                    <button type="button" id="cmdk-close" class="cmdk-esc" aria-label="Close repository switcher">ESC</button>
                 </div>
                 <ul id="cmdk-results" class="cmdk-results" role="listbox"></ul>
             </div>
@@ -181,7 +181,7 @@
             <!-- SCREEN 1: GLOBAL OBSERVATORY (#global) -->
             <section id="screen-global" class="observatory-screen" aria-label="Global Index">
                 <div id="global-root">
-                    <div class="obs-loading">Loading observatory data...</div>
+                    <div class="obs-loading">Loading observatory data…</div>
                 </div>
             </section>
 
@@ -272,16 +272,16 @@
                     <div class="chart-top-bar">
                         <div id="chart-legend" class="chart-legend"></div>
                         <div class="chart-micro-controls">
-                            <button type="button" id="core-sample-pill" class="core-sample-pill hidden" aria-label="Clear isolated year">
+                            <button type="button" id="core-sample-pill" class="core-sample-pill hidden" aria-label="Clear isolated year filter">
                                 Core Sample: <strong id="core-sample-year">----</strong> ×
                             </button>
                             <div id="viz-mode-toggle" class="selector-pill small" role="group" aria-label="Visualization mode">
-                                <button class="mode-btn active" data-mode="chronological">Chrono</button>
-                                <button class="mode-btn" data-mode="identity">Identity</button>
+                                <button type="button" class="mode-btn active" data-mode="chronological">Chrono</button>
+                                <button type="button" class="mode-btn" data-mode="identity">Identity</button>
                             </div>
                             <div id="scale-toggle" class="selector-pill small" role="group" aria-label="Y-axis scale">
-                                <button class="scale-btn active" data-scale="linear">Linear</button>
-                                <button class="scale-btn" data-scale="log">Log</button>
+                                <button type="button" class="scale-btn active" data-scale="linear">Linear</button>
+                                <button type="button" class="scale-btn" data-scale="log">Log</button>
                             </div>
                         </div>
                     </div>
@@ -430,7 +430,7 @@
                     <span class="drill-hint">Oldest historical line vs. oldest surviving line on GitHub</span>
                 </summary>
                 <div class="drill-body">
-                    <p id="fossils-empty" class="obs-card-sub hidden">No surviving code fossils recorded for this repository.</p>
+                    <p id="fossils-empty" class="obs-card-sub hidden">No surviving code fossils were recorded for this repository. Select another ship above.</p>
                     <div class="fossil-grid" id="fossil-grid">
                     <div class="fossil-card" id="fossil-genesis">
                         <div class="fossil-header">
@@ -447,7 +447,7 @@
                             ></span>
                         </div>
                         <div class="fossil-code">
-                            <code id="genesis-content">Loading...</code>
+                            <code id="genesis-content">Loading…</code>
                         </div>
                         <p class="fossil-description">
                             The oldest line ever written in this repo's history,
@@ -469,7 +469,7 @@
                             ></span>
                         </div>
                         <div class="fossil-code">
-                            <code id="survivor-content">Loading...</code>
+                            <code id="survivor-content">Loading…</code>
                         </div>
                         <p class="fossil-description">
                             The oldest line that is still alive in the codebase

@@ -185,7 +185,7 @@ class TheseusObservatory {
       console.error(err);
       const globalRoot = document.getElementById("global-root");
       if (globalRoot) {
-        globalRoot.innerHTML = `<div class="error-banner">Failed to load observatory data: ${err.message}</div>`;
+        globalRoot.innerHTML = `<div class="error-banner">Unable to load observatory data. Refresh the page or check your connection.</div>`;
       }
     }
 
@@ -331,7 +331,7 @@ class TheseusObservatory {
     } catch (err) {
       if (err.name === "AbortError") return;
       console.error(err);
-      showError(this.chartError, `Failed to load data for ${slug}`);
+      showError(this.chartError, `Unable to load snapshots for ${slug}. Select another repository or refresh to try again.`);
     } finally {
       if (!signal.aborted) {
         showLoading(this.loadingState, this.chartContainer, false);
@@ -341,7 +341,7 @@ class TheseusObservatory {
 
   renderChart() {
     if (!this.points || this.points.length === 0) {
-      showError(this.chartError, "No snapshot data to display.");
+      showError(this.chartError, "No monthly snapshots are available for this repository yet. Select another repository above.");
       return;
     }
 
@@ -441,7 +441,7 @@ class TheseusObservatory {
       activeIdx = 0;
 
       if (!matches.length) {
-        results.innerHTML = `<li class="cmdk-empty">No repositories match "${query}"</li>`;
+        results.innerHTML = `<li class="cmdk-empty">No repositories match "${query}". Clear your search or try an owner, name, or language.</li>`;
         return;
       }
 

@@ -272,7 +272,7 @@ function renderSurvivalTab(container, indexData) {
   const draw = async () => {
     if (group === "language" && !indexData.by_language) {
       container.querySelector("#survival-chart").innerHTML =
-        `<p class="obs-card-sub">Loading language survival curves</p>`;
+        `<p class="obs-card-sub">Loading language survival curves…</p>`;
       const langData = await fetchLanguages();
       indexData.by_language = langData.by_language || {};
     }
@@ -447,7 +447,7 @@ function drawMultiLineChart(container, seriesList, opts) {
     s.data.filter((d) => opts.maxX == null || d[opts.xKey] <= opts.maxX)
   );
   if (!allPts.length) {
-    container.innerHTML = `<p class="obs-card-sub">No curve data available</p>`;
+    container.innerHTML = `<p class="obs-card-sub">No survival curve data is available for this selection.</p>`;
     return;
   }
 

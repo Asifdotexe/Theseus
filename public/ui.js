@@ -294,7 +294,7 @@ export function renderDependencies(deps = [], aiSummary = null) {
     : "";
 
   if (!hasDeps) {
-    container.innerHTML = `${autoStrip}<p class="obs-card-sub">No declared manifest dependencies captured for this repository.</p>`;
+    container.innerHTML = `${autoStrip}<p class="obs-card-sub">No declared manifest dependencies were captured for this repository. Select another ship above.</p>`;
     return;
   }
 
