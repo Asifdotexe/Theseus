@@ -12,6 +12,7 @@ concurrency:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   sync:
@@ -63,14 +64,23 @@ jobs:
             jq empty public/data/observatory/telemetry.json
           fi
 
-      - name: Commit and push updated bundle
+      - name: Push branch and open PR
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B sync/observatory-bundle
           git add public/data/observatory/
           if git diff --cached --quiet; then
             echo "No observatory data changes."
             exit 0
           fi
           git commit -m "chore(data): sync observatory bundle $(date -u +%Y-%m-%d)"
-          git push
+          git push --force origin sync/observatory-bundle
+          EXISTING_PR=$(gh pr list --repo "${{ github.repository }}" --head sync/observatory-bundle --base main --state open --json number --jq '.[0].number // ""')
+          if [ -z "$EXISTING_PR" ]; then
+            gh pr create --repo "${{ github.repository }}" --head sync/observatory-bundle --base main \
+              --title "chore(data): sync observatory bundle $(date -u +%Y-%m-%d)" \
+              --body "Automated observatory bundle sync from Hugging Face warehouse."
+          fi
