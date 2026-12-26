@@ -1,0 +1,81 @@
+site_name: The Theseus Index Documentation
+site_description: "End-to-end architecture, data contracts, engineering decisions, and operations for Theseus and theseus-dockyard."
+site_url: "https://asifdotexe.github.io/Theseus/"
+repo_name: "Asifdotexe/Theseus"
+repo_url: "https://github.com/Asifdotexe/Theseus"
+docs_dir: "docs"
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.top
+    - navigation.instant
+    - navigation.tracking
+    - toc.follow
+    - content.code.copy
+    - search.suggest
+    - search.highlight
+  icon:
+    logo: material/compass-outline
+    repo: fontawesome/brands/github
+
+extra:
+  homepage: "https://theseus.asifdotexe.workers.dev/"
+  social:
+    - icon: fontawesome/brands/github
+      link: "https://github.com/Asifdotexe/Theseus"
+      name: Theseus Web Observatory
+    - icon: fontawesome/solid/database
+      link: "https://github.com/Asifdotexe/theseus-dockyard"
+      name: theseus-dockyard Engine
+    - icon: fontawesome/solid/box-archive
+      link: "https://huggingface.co/datasets/AsifSayyed/theseus-warehouse"
+      name: Hugging Face Warehouse
+
+extra_css:
+  - stylesheets/extra.css
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true
+  - tables
+  - attr_list
+  - md_in_html
+
+nav:
+  - "Overview": index.md
+  - "Philosophy": philosophy.md
+  - "Architecture": architecture.md
+  - "Data Flow": data-flow.md
+  - "State Machines": state-machines.md
+  - "Specifications": specifications.md
+  - "Architecture Decisions": architecture-decisions.md
+  - "Operations & CI/CD": operations.md
+  - "User Guide": user-guide.md
