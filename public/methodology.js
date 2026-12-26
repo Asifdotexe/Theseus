@@ -54,32 +54,28 @@ export function renderMethodology(root, telemetryData) {
 
     <section class="obs-ledger">
       <h2 class="obs-card-title" style="margin-bottom: 1rem">Metric and tier definitions</h2>
-      <div class="def-table-wrap">
-      <table class="def-table">
-        <tbody>
-          <tr>
-            <th>Matched Repositories</th>
-            <td>Repositories present in both comparison windows (${telemetryData.window?.prev_label || "2025"} and ${telemetryData.window?.curr_label || "2026"}, n = ${telemetryData.window?.matched_repos?.toLocaleString() || "1,547"}) so year-over-year shifts reflect real change rather than sample composition.</td>
-          </tr>
-          <tr>
-            <th>12-Month Retention</th>
-            <td>Kaplan-Meier / cohort share of lines written in a given origin month that still survive unmodified in git blame 12 months later.</td>
-          </tr>
-          <tr>
-            <th>Bot Commits</th>
-            <td>Commits authored by known automation accounts (e.g. dependabot, renovate, github-actions[bot], or verified bot suffixes).</td>
-          </tr>
-          <tr>
-            <th>AI-Attributed Commits</th>
-            <td>Commits containing explicit AI co-author trailers or autonomous coding agent signatures (Claude, Copilot, Cursor, etc.). Excludes silent IDE autocomplete.</td>
-          </tr>
-          <tr>
-            <th>Repository Size Tiers</th>
-            <td><strong>Small:</strong> &lt;10k source lines · <strong>Medium:</strong> 10k–100k · <strong>Large:</strong> 100k–500k · <strong>Monorepo:</strong> 500k+ source lines.</td>
-          </tr>
-        </tbody>
-      </table>
-      </div>
+      <dl class="def-list">
+        <div class="def-item">
+          <dt>Matched Repositories</dt>
+          <dd>Repositories present in both comparison windows (${telemetryData.window?.prev_label || "2025"} and ${telemetryData.window?.curr_label || "2026"}, n = ${telemetryData.window?.matched_repos?.toLocaleString() || "1,547"}) so year-over-year shifts reflect real change rather than sample composition.</dd>
+        </div>
+        <div class="def-item">
+          <dt>12-Month Retention</dt>
+          <dd>Kaplan-Meier / cohort share of lines written in a given origin month that still survive unmodified in git blame 12 months later.</dd>
+        </div>
+        <div class="def-item">
+          <dt>Bot Commits</dt>
+          <dd>Commits authored by known automation accounts (e.g. dependabot, renovate, github-actions[bot], or verified bot suffixes).</dd>
+        </div>
+        <div class="def-item">
+          <dt>AI-Attributed Commits</dt>
+          <dd>Commits containing explicit AI co-author trailers or autonomous coding agent signatures (Claude, Copilot, Cursor, etc.). Excludes silent IDE autocomplete.</dd>
+        </div>
+        <div class="def-item">
+          <dt>Repository Size Tiers</dt>
+          <dd><strong>Small:</strong> &lt;10k source lines · <strong>Medium:</strong> 10k–100k · <strong>Large:</strong> 100k–500k · <strong>Monorepo:</strong> 500k+ source lines.</dd>
+        </div>
+      </dl>
     </section>
 
     <section class="obs-ledger">
@@ -111,7 +107,11 @@ const HYP_SHORT_LABELS = {
 
 function drawScorecard(container, hyps, hypAccordion) {
   const d3 = window.d3;
-  if (!hyps.length) return;
+  if (!container) return;
+  if (!hyps.length) {
+    container.innerHTML = `<p class="obs-card-sub">No statistical hypothesis results are included in this telemetry release.</p>`;
+    return;
+  }
 
   const fmtCompactP = (p) => {
     if (p == null) return "insufficient n";
@@ -138,7 +138,7 @@ function drawScorecard(container, hyps, hypAccordion) {
   const maxE = Math.max(...effects, 0.05);
   const span = Math.max(maxE - minE, 0.2);
 
-  const x = d3.scaleLinear().domain([minE - span * 2.15, maxE + span * 1.15]).range([0, iw]);
+  const x = d3.scaleLinear().domain([minE - span * 0.25, maxE + span * 0.25]).range([0, iw]);
   const y = d3.scaleBand().domain(hyps.map((h) => h.id)).range([0, ih]).padding(0.34);
 
   g.append("g").attr("class", "swd-grid").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5).tickSize(-ih).tickFormat(""));
@@ -167,9 +167,12 @@ function drawScorecard(container, hyps, hypAccordion) {
     .data(hyps)
     .enter()
     .append("rect")
-    .attr("x", (d) => (d.effect_size >= 0 ? x(0) : x(d.effect_size)))
+    .attr("x", (d) => {
+      const eff = Number(d.effect_size ?? 0);
+      return eff >= 0 ? x(0) : x(eff);
+    })
     .attr("y", (d) => y(d.id))
-    .attr("width", (d) => Math.max(3, Math.abs(x(d.effect_size) - x(0))))
+    .attr("width", (d) => Math.max(3, Math.abs(x(Number(d.effect_size ?? 0)) - x(0))))
     .attr("height", y.bandwidth())
     .attr("rx", 3)
     .attr("fill", (d) => (d.verdict === "Supported" ? THEME.terracotta : THEME.frost))
@@ -180,8 +183,9 @@ function drawScorecard(container, hyps, hypAccordion) {
     })
     .append("title")
     .text((d) => {
-      const sign = d.effect_size >= 0 ? "+" : "";
-      return `${d.id}: ${sign}${d.effect_size.toFixed(3)} | ${d.verdict} (${fmtCompactP(d.p_adj)})`;
+      const eff = Number(d.effect_size ?? 0);
+      const sign = eff >= 0 ? "+" : "";
+      return `${d.id}: ${sign}${eff.toFixed(3)} | ${d.verdict} (${fmtCompactP(d.p_adj)})`;
     });
 
   g.append("text")

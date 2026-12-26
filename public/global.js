@@ -564,7 +564,7 @@ function renderSurvivalTab(container, indexData) {
     legendEl.innerHTML = seriesList
       .map(
         (s) =>
-          `<span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${s.color}"></span>${s.label}${s.halfLife != null ? ` (half-life ${s.halfLife.toFixed(1)}m)` : ""}</span>`
+          `<span class="obs-legend-item"><span class="obs-legend-swatch" style="background:${s.color}"></span>${s.label}</span>`
       )
       .join("");
     drawMultiLineChart(
