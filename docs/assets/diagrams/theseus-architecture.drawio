@@ -1,0 +1,305 @@
+<mxfile host="app.diagrams.net" modified="2026-12-26T17:45:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="l0-overview" name="L0 · System Overview">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="820" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="l0_title" value="The Ship of Theseus — L0 End-to-End System Architecture" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=20;fontStyle=1;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="760" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="l0_sub" value="Drill down into any stage using the diagram tabs below: L1 Corpus → L1 Scraping &amp; Rust Engine → L1 Warehouse &amp; Analysis → L1 Reporting &amp; Publication → L1 Observatory Frontend &amp; CI" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=12;fontColor=#4f6270;" vertex="1" parent="1">
+          <mxGeometry x="40" y="54" width="1280" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="l0_dockyard_box" value="theseus-dockyard (Data Engine &amp; Warehouse)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;fontSize=14;fillColor=#f8fafb;strokeColor=#1f4a78;strokeWidth=2;fontColor=#101b26;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="100" width="840" height="360" as="geometry" />
+        </mxCell>
+        <mxCell id="l0_pub_box" value="External Archives &amp; Registries" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;fontSize=14;fillColor=#f8fafb;strokeColor=#7a4d16;strokeWidth=2;fontColor=#101b26;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="930" y="100" width="410" height="360" as="geometry" />
+        </mxCell>
+        <mxCell id="l0_theseus_box" value="Theseus (Static Web Observatory &amp; Docs)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;fontSize=14;fillColor=#f8fafb;strokeColor=#a83224;strokeWidth=2;fontColor=#101b26;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="500" width="1300" height="260" as="geometry" />
+        </mxCell>
+
+        <mxCell id="l0_gh" value="GitHub Search &amp; GraphQL API&#xa;(15 Language×Era Strata + Issues)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e7edf1;strokeColor=#344653;fontColor=#101b26;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="70" y="150" width="220" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="l0_corpus" value="1. Corpus Discovery&#xa;build_corpus.py + ingest_repo_requests.py&#xa;→ corpus_manifest.json + repos_metadata.parquet" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1f4a78;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="340" y="150" width="240" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="l0_scrape" value="2. Scraping &amp; Rust Engine&#xa;run_batch.py + theseus-engine (libgit2/rayon)&#xa;→ raw/*.jsonl + state/*.json.zst + runs.db" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1f4a78;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="620" y="150" width="230" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="l0_wh" value="3. DuckDB / Parquet Warehouse&#xa;build_warehouse.py + audit_warehouse.py&#xa;+ freeze_base_sample.py (Zstd Parquet)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1f4a78;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="620" y="270" width="230" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="l0_analysis" value="4. Entropy &amp; Hypotheses&#xa;analyze_entropy.py + evaluate_hypotheses.py&#xa;+ backfill_ai_commits.py (H1–H6)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1f4a78;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="340" y="270" width="240" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="l0_reports" value="5. Reports &amp; UI Export&#xa;generate_quarterly/annual_report.py&#xa;export_observatory_json.py + publish_dataset.py" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1f4a78;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="70" y="270" width="230" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="l0_zenodo" value="Zenodo Archive&#xa;Immutable Quarterly/Annual DOIs&#xa;(10.5281/zenodo.25393776)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#7a4d16;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="960" y="150" width="350" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="l0_hf" value="Hugging Face Hub&#xa;AsifSayyed/theseus-warehouse&#xa;(Parquet Tables + Observatory JSON Bundle)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#7a4d16;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="960" y="260" width="350" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="l0_blog" value="Eleventy / Obsidian Blog&#xa;Quarterly &amp; Annual Wrapped Reports&#xa;+ 300-DPI SWD PNG Charts" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#7a4d16;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="960" y="365" width="350" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="l0_sync" value="Monthly Sync &amp; Slicing&#xa;sync-warehouse.yml (09:00 UTC 1st)&#xa;→ tools/split-observatory.mjs" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#a83224;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="960" y="550" width="350" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="l0_ci" value="Observatory CI &amp; Invariant Sweep&#xa;ci.yml: node --check + verify-observatory.mjs&#xa;+ tools/sweep-repos.mjs (1,846 repos)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#a83224;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="540" y="550" width="360" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="l0_cf" value="Cloudflare Workers Static Site&#xa;public/index.html + Vanilla ES6 + D3.js&#xa;(#global, #explore, #repo, #methodology)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e7edf1;strokeColor=#a83224;fontStyle=1;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="70" y="550" width="400" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="l0_pages" value="GitHub Pages (MkDocs Material)&#xa;docs/ + mkdocs.yml + deploy-pages.yml&#xa;→ Unified Docs &amp; Diagrams" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#344653;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="70" y="660" width="400" height="75" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e0_1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#1f4a78;strokeWidth=2;" edge="1" parent="1" source="l0_gh" target="l0_corpus">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e0_2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#1f4a78;strokeWidth=2;" edge="1" parent="1" source="l0_corpus" target="l0_scrape">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e0_3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#1f4a78;strokeWidth=2;" edge="1" parent="1" source="l0_scrape" target="l0_wh">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e0_4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#1f4a78;strokeWidth=2;" edge="1" parent="1" source="l0_wh" target="l0_analysis">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e0_5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#1f4a78;strokeWidth=2;" edge="1" parent="1" source="l0_analysis" target="l0_reports">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e0_6" value="DOI First" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#7a4d16;strokeWidth=2;" edge="1" parent="1" source="l0_reports" target="l0_zenodo">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="185" y="390" />
+              <mxPoint x="900" y="390" />
+              <mxPoint x="900" y="188" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e0_7" value="DOI → HF" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#7a4d16;strokeWidth=2;" edge="1" parent="1" source="l0_zenodo" target="l0_hf">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e0_8" value="Markdown + PNGs" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#7a4d16;strokeWidth=1.5;dashed=1;" edge="1" parent="1" source="l0_reports" target="l0_blog">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="185" y="400" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e0_9" value="PR to main" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#a83224;strokeWidth=2;" edge="1" parent="1" source="l0_hf" target="l0_sync">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e0_10" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#a83224;strokeWidth=2;" edge="1" parent="1" source="l0_sync" target="l0_ci">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e0_11" value="deploy-workers.yml" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#a83224;strokeWidth=2;" edge="1" parent="1" source="l0_ci" target="l0_cf">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="l1-corpus" name="L1 · Corpus &amp; Stratification">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="760" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="l1c_title" value="L1 · Corpus Discovery, Stratification &amp; Community Requests" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=20;fontStyle=1;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="800" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="l1c_strata" value="15-Bucket Stratification Matrix&#xa;5 Languages (python 25%, typescript_js 25%,&#xa;rust 20%, go 20%, systems 10%)&#xa;× 3 Eras (pre_2018, 2019_2022, 2023_2026)&#xa;Largest-remainder rounding to --total-repos N" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e7edf1;strokeColor=#1f4a78;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="40" y="100" width="320" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="l1c_search" value="scripts/build_corpus.py&#xa;15 Partitioned GitHub Search Queries&#xa;(pushed within 90d, non-fork, non-archive)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1f4a78;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="420" y="100" width="290" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="l1c_gql" value="Batched GitHub GraphQL (50 repos/call)&#xa;Fetches SPDX license, diskUsage, topics,&#xa;latestRelease, watchers, forks&#xa;Filters: diskUsage &lt;= 500 MB, no awesome-list/roadmap" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1f4a78;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="770" y="100" width="320" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="l1c_issues" value="Community Repo Requests&#xa;ingest_repo_requests.yml +&#xa;scripts/ingest_repo_requests.py&#xa;Validates &amp; deduplicates GitHub issues" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#7a4d16;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="420" y="280" width="290" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="l1c_manifest" value="warehouse/corpus_manifest.json&#xa;(Target list + strata quotas for run_batch.py)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8fafb;strokeColor=#a83224;fontStyle=1;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="770" y="280" width="320" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="l1c_meta" value="warehouse/repos_metadata.parquet&#xa;(22-column metadata table for build_warehouse.py&#xa;&amp; backfill_missing_metadata.py)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8fafb;strokeColor=#a83224;fontStyle=1;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="770" y="380" width="320" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ec_1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#1f4a78;strokeWidth=2;" edge="1" parent="1" source="l1c_strata" target="l1c_search">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ec_2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#1f4a78;strokeWidth=2;" edge="1" parent="1" source="l1c_search" target="l1c_gql">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ec_3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#a83224;strokeWidth=2;" edge="1" parent="1" source="l1c_gql" target="l1c_manifest">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ec_4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#a83224;strokeWidth=2;" edge="1" parent="1" source="l1c_gql" target="l1c_meta">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ec_5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#7a4d16;strokeWidth=2;" edge="1" parent="1" source="l1c_issues" target="l1c_manifest">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="l1-scraping" name="L1 · Scraping &amp; Rust Engine">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="820" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="l1s_title" value="L1 · Resumable Scraping Orchestrator &amp; Rust libgit2 Blame Engine" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=20;fontStyle=1;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="840" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="l1s_wf" value="scrape.yml (Monthly 02:00 UTC 1st)&#xa;Matrix Sharding + run_id Baton Passing&#xa;(workers=1, threads_per_worker=4, timeout=3600s,&#xa;runner cap=345m graceful flush)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e7edf1;strokeColor=#1f4a78;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="40" y="90" width="330" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="l1s_batch" value="scripts/run_batch.py&#xa;Checks runs.db status &amp; per-month .json.zst&#xa;(skips completed unless --refresh-completed)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1f4a78;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="420" y="90" width="300" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="l1s_clone" value="Ephemeral Bare Clone&#xa;git clone --bare --single-branch&#xa;into scratch/&lt;slug&gt; (~40% less disk)&#xa;Immediate rm -rf after repo finishes" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#7a4d16;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="770" y="90" width="290" height="100" as="geometry" />
+        </mxCell>
+
+        <mxCell id="l1s_eng" value="theseus-engine (Rust · engine/src/)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;fontSize=14;fillColor=#f8fafb;strokeColor=#a83224;strokeWidth=2;fontColor=#101b26;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="240" width="1020" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="l1s_main" value="main.rs&#xa;Monthly YYYY-MM Snapshot Walk&#xa;+ Crash/OOM Guards (&gt;1MB, &gt;20k lines,&#xa;symlinks, submodules, binary/non-UTF8)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#a83224;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="70" y="295" width="240" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="l1s_cls" value="classify.rs&#xa;Deterministic File Taxonomy&#xa;(source, test, docs, config_ci,&#xa;generated_lockfile, vendor, other)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#a83224;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="340" y="295" width="220" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="l1s_deps" value="deps.rs + license.rs&#xa;In-memory Tree Blob Oid Parsing&#xa;(pypi, npm, cargo, go manifests)&#xa;+ Permissive SPDX Allowlist" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#a83224;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="590" y="295" width="220" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="l1s_tel" value="telemetry.rs&#xa;Zero-blame Activity &amp; AI Headers&#xa;(--commit-telemetry-only revwalk:&#xa;9 AI agents, bots, bulk &gt;30%)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#a83224;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="835" y="295" width="200" height="140" as="geometry" />
+        </mxCell>
+
+        <mxCell id="l1s_out" value="Checkpointed Outputs&#xa;warehouse/raw/&lt;slug&gt;/*.jsonl + warehouse/state/&lt;slug&gt;.json.zst (per-month) + warehouse/runs.db (SQLite)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e7edf1;strokeColor=#1f4a78;fontStyle=1;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="40" y="510" width="1020" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="es_1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#1f4a78;strokeWidth=2;" edge="1" parent="1" source="l1s_wf" target="l1s_batch" />
+        <mxCell id="es_2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#1f4a78;strokeWidth=2;" edge="1" parent="1" source="l1s_batch" target="l1s_clone" />
+        <mxCell id="es_3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#a83224;strokeWidth=2;" edge="1" parent="1" source="l1s_clone" target="l1s_main" />
+        <mxCell id="es_4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#1f4a78;strokeWidth=2;" edge="1" parent="1" source="l1s_eng" target="l1s_out" />
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="l1-warehouse" name="L1 · Warehouse &amp; Analysis">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="760" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="l1w_title" value="L1 · DuckDB / Zstd Parquet Warehouse, Audits &amp; Statistical Analysis" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=20;fontStyle=1;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="840" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="l1w_build" value="scripts/build_warehouse.py&#xa;+ scripts/merge_warehouse_delta.py&#xa;Consolidates raw JSONL + repos_metadata" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1f4a78;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="40" y="100" width="280" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="l1w_parquet" value="Zstd Parquet Warehouse (20.3M+ rows)&#xa;snapshots.parquet · snapshot_activity.parquet&#xa;dependencies.parquet · fossils_metadata.parquet&#xa;ai_commits.parquet · (optional fossils_permissive.parquet)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e7edf1;strokeColor=#1f4a78;fontStyle=1;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="380" y="95" width="420" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="l1w_audit" value="QA &amp; Cohort Freeze&#xa;audit_warehouse.py → audit_report.md&#xa;freeze_base_sample.py → samples/base_sample.json&#xa;verify_metadata_parity.py" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#7a4d16;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="860" y="95" width="320" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="l1w_entropy" value="scripts/analyze_entropy.py&#xa;Pure-Python + DuckDB Survival Curves&#xa;Half-life interpolation, Mann-Whitney U,&#xa;Bulk-event ablation → entropy_analysis.json" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#a83224;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="120" y="270" width="320" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="l1w_hyp" value="scripts/evaluate_hypotheses.py&#xa;Confirmatory Suite (H1–H6 at t=12m)&#xa;Mann-Whitney U + Cliff's δ, Wilcoxon, Spearman ρ&#xa;Holm-Bonferroni (α=0.05) → hypothesis_results.json" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#a83224;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="480" y="270" width="340" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="l1w_ai" value="scripts/backfill_ai_commits.py&#xa;+ queries/analytics.sql (A1–A6)&#xa;Zero-blame blobless clone + revwalk&#xa;→ ai_commits.parquet (9 AI agent families)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#7a4d16;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="860" y="270" width="320" height="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ew_1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#1f4a78;strokeWidth=2;" edge="1" parent="1" source="l1w_build" target="l1w_parquet" />
+        <mxCell id="ew_2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#7a4d16;strokeWidth=2;" edge="1" parent="1" source="l1w_parquet" target="l1w_audit" />
+        <mxCell id="ew_3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#a83224;strokeWidth=2;" edge="1" parent="1" source="l1w_parquet" target="l1w_entropy" />
+        <mxCell id="ew_4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#a83224;strokeWidth=2;" edge="1" parent="1" source="l1w_parquet" target="l1w_hyp" />
+        <mxCell id="ew_5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#7a4d16;strokeWidth=2;" edge="1" parent="1" source="l1w_ai" target="l1w_parquet" />
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="l1-publish" name="L1 · Reporting &amp; Publication">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="760" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="l1p_title" value="L1 · Reporting, Observatory Export &amp; Automated Publication" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=20;fontStyle=1;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="840" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="l1p_q" value="Quarterly QoQ Reports&#xa;generate_quarterly_report.py&#xa;+ templates/quarterly_report.md&#xa;+ report_banner.py + report_templates.py&#xa;→ report_YYYY_QN.md + charts/*.png" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1f4a78;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="40" y="100" width="320" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="l1p_a" value="Annual Wrapped Flagship&#xa;generate_annual_report.py&#xa;+ templates/annual_report.md&#xa;+ warehouse_telemetry.py&#xa;→ annual_report_YYYY.md + wrapped_charts/*.png" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1f4a78;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="40" y="260" width="320" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="l1p_exp" value="Observatory JSON Exporter&#xa;export_observatory_json.py&#xa;+ observatory_contract.py (strict bounds)&#xa;→ observatory_export/index.json + repos/*.json" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#a83224;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="420" y="100" width="340" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="l1p_zen" value="1. Zenodo DOI Release&#xa;publish_zenodo.yml (Quarterly/Annual)&#xa;publish_dataset.py --zenodo-only&#xa;→ Mints immutable DOI (10.5281/zenodo.25393776)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#7a4d16;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="420" y="260" width="340" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="l1p_hf" value="2. Hugging Face Warehouse Sync&#xa;publish_huggingface.yml&#xa;publish_dataset.py --hf-only --include-observatory&#xa;→ AsifSayyed/theseus-warehouse" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e7edf1;strokeColor=#7a4d16;fontStyle=1;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="830" y="180" width="350" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="l1p_stats" value="Download Telemetry&#xa;update_downloads.yml + update_download_stats.py&#xa;→ data/download_stats.json + downloads_dark/light.svg" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#344653;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="830" y="340" width="350" height="90" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ep_1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#7a4d16;strokeWidth=2;" edge="1" parent="1" source="l1p_zen" target="l1p_hf" />
+        <mxCell id="ep_2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#a83224;strokeWidth=2;" edge="1" parent="1" source="l1p_exp" target="l1p_hf" />
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="l1-frontend" name="L1 · Observatory Frontend &amp; CI">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="760" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="l1f_title" value="L1 · Theseus Web Observatory, Slicing Pipeline &amp; Cloudflare Workers CI/CD" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=20;fontStyle=1;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="880" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="l1f_sync" value="sync-warehouse.yml (Cron 09:00 UTC 1st)&#xa;Clones AsifSayyed/theseus-warehouse&#xa;→ rsync to public/data/observatory/&#xa;→ Opens PR sync/observatory-bundle" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#a83224;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="40" y="100" width="320" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="l1f_split" value="tools/split-observatory.mjs&#xa;Splits monolithic index.json into &lt;120 KB slices:&#xa;global-summary.json, languages.json,&#xa;repos-index.json, telemetry.json" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#a83224;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="420" y="100" width="330" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="l1f_ci" value="ci.yml Verification Gate&#xa;1. Zero *.py / *.rs hygiene check&#xa;2. jq JSON validation + verify-observatory.mjs&#xa;3. node --check public/*.js tools/*.mjs&#xa;4. tools/sweep-repos.mjs (1,846 repos, 0 NaNs)&#xa;5. wrangler deploy --dry-run" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e7edf1;strokeColor=#1f4a78;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="810" y="100" width="360" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="l1f_ui" value="Static ES6 + D3.js Frontend (public/)&#xa;app.js (hash router) · api.js (lazy fetch) · theme.js (light/dark)&#xa;#global: global.js · #explore: explore.js · #methodology: methodology.js&#xa;#repo/&lt;slug&gt;: chart.js (Living Strata) + ui.js (HUD, Fossils, Deps)&#xa;UI Primitives: dock.js · line-sidebar.js · branched-menu.js · swipe-toast.js · reactbits.js" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#a83224;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="40" y="280" width="710" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="l1f_deploy" value="Deploys on push to main&#xa;deploy-workers.yml → Cloudflare Workers&#xa;deploy-pages.yml → GitHub Pages (MkDocs)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8fafb;strokeColor=#101b26;fontStyle=1;fontColor=#101b26;" vertex="1" parent="1">
+          <mxGeometry x="810" y="280" width="360" height="140" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ef_1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#a83224;strokeWidth=2;" edge="1" parent="1" source="l1f_sync" target="l1f_split" />
+        <mxCell id="ef_2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#1f4a78;strokeWidth=2;" edge="1" parent="1" source="l1f_split" target="l1f_ci" />
+        <mxCell id="ef_3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#101b26;strokeWidth=2;" edge="1" parent="1" source="l1f_ci" target="l1f_deploy" />
+        <mxCell id="ef_4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#a83224;strokeWidth=2;" edge="1" parent="1" source="l1f_split" target="l1f_ui" />
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

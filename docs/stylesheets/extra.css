@@ -1,0 +1,60 @@
+/* -------------------------------------------------------------
+   THESEUS OBSERVATORY EPHEMERIS MKDOCS THEME OVERRIDES
+   ------------------------------------------------------------- */
+@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap');
+
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #101b26;
+  --md-primary-bg-color: #f8fafb;
+  --md-accent-fg-color: #a83224;
+  --md-default-bg-color: #e7edf1;
+  --md-default-bg-color--light: #f8fafb;
+  --md-default-bg-color--lighter: #d3dde4;
+  --md-default-fg-color: #101b26;
+  --md-default-fg-color--light: #344653;
+  --md-default-fg-color--lighter: #4f6270;
+  --md-code-bg-color: #f8fafb;
+  --md-code-fg-color: #101b26;
+  --md-typeset-a-color: #a83224;
+  --md-typeset-font-family: 'Newsreader', Georgia, serif;
+  --md-code-font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #0e161f;
+  --md-primary-bg-color: #e7edf1;
+  --md-accent-fg-color: #d96b5c;
+  --md-default-bg-color: #101b26;
+  --md-default-bg-color--light: #162330;
+  --md-default-bg-color--lighter: #1d2d3d;
+  --md-default-fg-color: #e7edf1;
+  --md-default-fg-color--light: #b8c6d1;
+  --md-default-fg-color--lighter: #8aa0b0;
+  --md-code-bg-color: #0b131b;
+  --md-code-fg-color: #e7edf1;
+  --md-typeset-a-color: #d96b5c;
+  --md-typeset-font-family: 'Newsreader', Georgia, serif;
+  --md-code-font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+
+.md-header {
+  border-bottom: 1px solid rgba(16, 27, 38, 0.14);
+}
+
+.md-tabs {
+  border-bottom: 1px solid rgba(16, 27, 38, 0.11);
+}
+
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3 {
+  letter-spacing: -0.01em;
+}
+
+.md-typeset table:not([class]) {
+  font-size: 0.85rem;
+}
+
+.md-typeset code {
+  border-radius: 3px;
+}
