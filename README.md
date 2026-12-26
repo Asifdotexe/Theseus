@@ -4,6 +4,7 @@
   <p><i>Does a codebase remain the same if every line is replaced? A monthly pulse on software entropy.</i></p>
   <p>
     <a href="https://theseus.asifdotexe.workers.dev/"><img src="https://img.shields.io/badge/Live-observatory-2EA44F?style=flat&logo=cloudflare&logoColor=white" alt="Live site"></a>
+    <a href="https://asifdotexe.github.io/Theseus/"><img src="https://img.shields.io/badge/Docs-Zensical-101B26?style=flat&logo=readthedocs&logoColor=white" alt="Documentation"></a>
     <img src="https://img.shields.io/badge/Vanilla_JS-ES6-F7DF1E?style=flat&logo=javascript&logoColor=black" alt="Vanilla JS">
     <img src="https://img.shields.io/badge/Visualization-D3.js-4A7FB5?style=flat&logo=d3dotjs&logoColor=white" alt="D3.js">
     <img src="https://img.shields.io/badge/Deploy-Cloudflare_Workers-FF6B35?style=flat&logo=cloudflare&logoColor=white" alt="Cloudflare Workers">
