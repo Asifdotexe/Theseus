@@ -401,6 +401,7 @@ class TheseusObservatory {
         threshold: 0.08,
       });
     });
+    window.ScrollTrigger?.refresh();
   }
 
   setupLineSidebar() {
